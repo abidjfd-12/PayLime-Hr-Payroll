@@ -5,13 +5,12 @@ import { requestId, simulateLatency, checkLoginRateLimit, injectFailure } from '
 import { createDemoToken, verifyAccessToken } from '../security/jwt';
 import { authenticate, changePassword, createPasswordReset, resetPassword, getCurrentUser, getSessions, getLoginHistory, issueSession, revokeSession, isSessionActive, getActorByEmail } from '../services/auth';
 import { loginSchema } from '../../shared/schemas';
-import { can } from '../../shared/permissions';
 import type { ModuleName, Actor } from '../../shared/types';
 import { auditMutation } from '../middleware/audit';
 import { authorize, authorizeRow } from '../middleware/authorize';
-import { DexieRepository } from '../repositories/dexieRepository';
-import { employeeSchema } from '../../shared/schemas';
 import { phase2Handlers } from './phase2Handlers';
+import { ResourceService } from '../services/resource';
+const resourceService=new ResourceService();
 
 const error = (e: unknown, id: string) => {
   const value = e as Error & { status?: number; code?: string; fields?: Record<string,string> };
@@ -48,36 +47,35 @@ export const handlers = [
   http.all('*/api/v1/:resource/:id?', async ({request,params}) => {
     const id=requestId();
     try {
-      await simulateLatency(); injectFailure();
+      await simulateLatency();injectFailure();
       const actor=await requireActor(request),resource=String(params.resource);
-      const modules:Record<string,ModuleName>={employees:'people',employee_documents:'people',employee_bank_accounts:'people',departments:'departments',designations:'departments',shifts:'attendance',shift_assignments:'attendance',holidays:'attendance',attendance_records:'attendance',leave_types:'leave',leave_policies:'leave',leave_requests:'leave',notifications:'notifications',payroll_runs:'payroll',payroll_items:'payroll',loans:'finance',salary_slips:'slips',announcements:'records'};
-      const module=modules[resource];if(!module)throw Object.assign(Error('Endpoint not found'),{status:404,code:'NOT_FOUND'});
+      const module=resourceService.moduleFor(resource);
+      if(!module)throw Object.assign(Error('Endpoint not found'),{status:404,code:'NOT_FOUND'});
       const action=request.method==='GET'?'view':request.method==='POST'?'create':request.method==='DELETE'?'delete':'edit';
       authorize(actor,module,action as any);
-      const repo=new DexieRepository(resource as any),recordId=params.id?String(params.id):null;
+      const recordId=params.id?String(params.id):null;
       if(request.method==='GET'){
-        if(recordId){const row=await repo.get(recordId);if(!row)throw Object.assign(Error('Record not found'),{status:404});authorizeRow(actor,row);return ok(row);}
+        if(recordId)return ok(await resourceService.get(resource,recordId,actor));
         const q=new URL(request.url).searchParams,filters:Record<string,string>={};
-        for(const[k,v]of q.entries()){const match=k.match(/^filter\[([^\]]+)\]$/);if(match)filters[match[1]]=v;}
-        if(actor.role==='Employee')filters[resource==='employees'?'id':'employeeId']=String(actor.employeeId??'');
-        if(actor.role==='Manager')filters.departmentId=String(actor.departmentId??'');
-        const result=await repo.list({page:Number(q.get('page')||1),pageSize:Number(q.get('pageSize')||20),search:q.get('search')||undefined,sort:q.get('sort')||undefined,filters});
-        return HttpResponse.json(result);
+        for(const[k,v]of q.entries()){const match=k.match(/^filter\\[([^\\]]+)\\]$/);if(match)filters[match[1]]=v;}
+        return HttpResponse.json(await resourceService.list(resource,{page:Number(q.get('page')||1),pageSize:Number(q.get('pageSize')||20),search:q.get('search')||undefined,sort:q.get('sort')||undefined,filters},actor));
       }
       if(request.method==='POST'){
-        const body=await request.json() as Record<string,unknown>;
-        if(resource==='employees'){const parsed=employeeSchema.safeParse(body);if(!parsed.success)return HttpResponse.json({error:{code:'VALIDATION_ERROR',message:'Check the submitted fields',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message])),requestId:id}},{status:422});}
-        const created=await repo.create({...body,id:String(body.id??crypto.randomUUID()),version:1,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),createdBy:actor.userId,updatedBy:actor.userId,deletedAt:null} as any);
-        await auditMutation(actor,'create',module,resource,created.id,null,created);return ok(created,201);
+        const created=await resourceService.create(resource,await request.json(),actor);
+        await auditMutation(actor,'create',module,resource,created.id,null,created);
+        return ok(created,201);
       }
-      if(!recordId)throw Object.assign(Error('Record id required'),{status:400});
-      const old=await repo.get(recordId);if(!old)throw Object.assign(Error('Record not found'),{status:404});authorizeRow(actor,old);
-      if(request.method==='DELETE'){await repo.softDelete(recordId,actor.userId);await auditMutation(actor,'delete',module,resource,recordId,old,{...old,deletedAt:new Date().toISOString()});return ok({id:recordId,deleted:true});}
+      if(!recordId)throw Object.assign(Error('Record id required'),{status:400,code:'RECORD_ID_REQUIRED'});
+      const before=await resourceService.get(resource,recordId,actor);
+      if(request.method==='DELETE'){
+        await resourceService.remove(resource,recordId,actor);
+        await auditMutation(actor,'delete',module,resource,recordId,before,{deletedAt:new Date().toISOString()});
+        return ok({id:recordId,deleted:true});
+      }
       const version=Number(request.headers.get('if-match')?.replace(/"/g,'')||0);
-      if(!version)throw Object.assign(Error('If-Match version header is required'),{status:400,code:'VERSION_REQUIRED'});
-      const patch=await request.json() as Record<string,unknown>;for(const key of ['id','createdAt','createdBy','version'])delete patch[key];
-      if(resource==='employees'){const parsed=employeeSchema.partial().safeParse(patch);if(!parsed.success)return HttpResponse.json({error:{code:'VALIDATION_ERROR',message:'Check the submitted fields',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message])),requestId:id}},{status:422});}
-      const updated=await repo.update(recordId,patch as any,version);await auditMutation(actor,'update',module,resource,recordId,old,updated);return ok(updated);
+      const updated=await resourceService.update(resource,recordId,await request.json(),version,actor);
+      await auditMutation(actor,'update',module,resource,recordId,before,updated);
+      return ok(updated);
     }catch(e){return error(e,id);}
   })
 ];
