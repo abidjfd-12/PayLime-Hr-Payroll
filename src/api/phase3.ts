@@ -17,6 +17,7 @@ export const phase3Api={
  settlements:()=>api.get<any>('/final_settlements'),
  createSettlement:(body:unknown)=>api.post<any>('/final_settlements',body),
  approveSettlement:(id:string)=>api.post<any>('/final_settlements/'+encodeURIComponent(id)+'/approve',{}),
+ updateClearance:(id:string,body:unknown)=>api.patch<any>('/clearance_items/'+encodeURIComponent(id),body,1),
  reports:(type:string,period:string,departmentId?:string)=>api.get<any>('/reports/'+encodeURIComponent(type)+'?period='+encodeURIComponent(period)+(departmentId?'&departmentId='+encodeURIComponent(departmentId):'')),
  settings:()=>api.get<any>('/settings'),
  updateSettings:(body:unknown)=>apiRequest<any>('/settings',{method:'PATCH',body:JSON.stringify(body)}),
