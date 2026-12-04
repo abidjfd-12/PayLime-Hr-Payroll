@@ -235,3 +235,7 @@ paths:
     get: {responses: {'200': {description: Approved leave by employee and date range}}}
   /leave/jobs/year-rollover:
     post: {responses: {'200': {description: Accrual and carry-forward job}, '409': {description: Job already ran for this year}}}
+  /leave/balances/ledger:
+    get: {responses: {'200': {description: Append-only balance ledger for the scoped employee}}}
+  /leave/encashment:
+    get: {responses: {'200': {description: Leave encashment estimate in PKR}}}
