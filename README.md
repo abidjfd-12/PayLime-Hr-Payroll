@@ -151,3 +151,11 @@ The existing UI and Prompt 2 client workflows are retained. A browser-only backe
 - Schema, ERD, architecture and OpenAPI starter documentation under `docs/`.
 
 This is not yet a completed Prompt 3 backend. Some auth endpoints and middleware remain demo-level placeholders; resource handlers still need to be fully refactored to the strict service/repository chain; the complete attendance/leave/payroll endpoints and UI migration are still outstanding. Do not use the mock auth or IndexedDB as a production security boundary.
+
+
+## Prompt 3 — phase completion gate
+- [x] **Phase 1 — Architecture, database, auth and security.** Shared types/schemas/permissions, Dexie versioned schema for the 41 HR/payroll tables, repository interfaces and Dexie adapter, auth repository/service, fake JWT/password hashing, login/refresh/logout/me/2FA/password reset/change/session/history routes, rate limiting, latency/failure injection, row-level RBAC, optimistic concurrency, soft deletion, mutation audit/notifications, demo reset endpoint, deterministic 45-employee Pakistani seed, hidden OpenAPI viewer and Postgres-ready schema/ERD.
+- [ ] **Phase 2 — People, attendance and leave services.** Not approved or complete yet.
+- [ ] **Phase 3 — Payroll, finance, reports, system and UI migration.** Not started.
+
+Phase 1 verification: GitHub Actions run [#128](https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47281676443) passed `npm install`, `npm run build` and `npm test`. Auth regression tests cover valid/invalid login, 2FA challenge, password change and password reset. The current backend remains a browser mock; this does not make PayLime production-ready.
