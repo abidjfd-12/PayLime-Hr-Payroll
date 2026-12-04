@@ -9,7 +9,7 @@ const record=(id:string,fields:Record<string,unknown>):BaseRecord=>({id,version:
 const date=(year:number,month:number,day:number)=>new Date(Date.UTC(year,month,day,12));
 const iso=(d:Date)=>d.toISOString().slice(0,10);
 const dayRange=(start:string,end:string)=>{const out:string[]=[];for(let d=new Date(start+'T12:00:00Z');d<=new Date(end+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1))out.push(iso(d));return out;};
-const defaultSlabs:SalaryInputs['taxSlabs']=[{from:0,to:600000,rate:0,label:'Demo slab: up to PKR 600,000'},{from:600001,to:1200000,rate:5,label:'Demo slab: PKR 600,001–1,200,000'},{from:1200001,to:2200000,rate:15,label:'Demo slab: PKR 1,200,001–2,200,000'},{from:2200001,to:null,rate:25,label:'Demo slab: above PKR 2,200,000'}];
+const defaultSlabs:SalaryInputs['taxSlabs']=[{from:0,to:600000,rate:0,label:'Demo slab: up to PKR 600,000'},{from:600001,to:1200000,rate:2.5,label:'Demo slab: PKR 600,001–1,200,000'},{from:1200001,to:null,rate:5,label:'Demo slab: above PKR 1,200,000'}];
 const getSetting=(rows:BaseRecord[],key:string,fallback:any)=>{const row=rows.find(r=>r.key===key);return row?.value??row?.valueJson??fallback;};
 const canPayroll=(actor:Actor)=>{if(!['Super Admin','Accountant'].includes(actor.role))throw fail(403,'FORBIDDEN','Payroll access is restricted to Accountant and Super Admin');};
 export class PayrollService {
@@ -19,12 +19,12 @@ export class PayrollService {
   canPayroll(actor);if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(period))throw fail(422,'INVALID_PERIOD','Period must use YYYY-MM format');
   if(idempotencyKey){const previous=await repository.findRunByIdempotencyKey(idempotencyKey);if(previous)return{...previous,items:await repository.getItems(String(previous.id))};}if(await repository.findRunByPeriod(period))throw fail(409,'PAYROLL_PERIOD_EXISTS','A payroll run already exists for this period');
   const [year,month]=period.split('-').map(Number),start=iso(date(year,month-1,1)),end=iso(date(year,month,0)),settings=await repository.settings();
-  const payrollSettings=getSetting(settings,'payroll',{taxSlabs:defaultSlabs,providentFundPercent:8,eobiAmount:370,weeklyOffDays:[0,6],graceMinutes:10});
+  const payrollSettings=getSetting(settings,'payroll',{taxSlabs:defaultSlabs,providentFundPercent:5,eobiAmount:370,weeklyOffDays:[0,6],graceMinutes:10,shift:{end:'18:00'}});
   const taxSlabs=Array.isArray(payrollSettings.taxSlabs)?payrollSettings.taxSlabs:defaultSlabs;
   const weeklyOffDays=Array.isArray(payrollSettings.weeklyOffDays)?payrollSettings.weeklyOffDays:[0,6];
   const holidays=await repository.holidays(start,end),holidaySet=new Set(holidays.map(h=>String(h.date)));
   const allDays=dayRange(start,end),workDays=allDays.filter(d=>!weeklyOffDays.includes(new Date(d+'T12:00:00').getDay())&&!holidaySet.has(d));
-  const today=stamp().slice(0,10),employees=await repository.employees(),items:BaseRecord[]=[];
+  const today=stamp().slice(0,10),now=new Date(),shiftEnd=String(payrollSettings.shift?.end??'18:00').split(':').map(Number),beforeShiftEnd=now.getHours()*60+now.getMinutes()<shiftEnd[0]*60+(shiftEnd[1]??0),yesterday=new Date(now);yesterday.setDate(yesterday.getDate()-1);const cutoffDate=period===today.slice(0,7)&&beforeShiftEnd?iso(yesterday):period<today.slice(0,7)?end:today;const employees=await repository.employees(),items:BaseRecord[]=[];
   for(const employee of employees){
    const status=String(employee.status??'active').toLowerCase();if(['resigned','terminated','archived'].includes(status)&&String(employee.exitDate??'9999-12-31')<start)continue;
    const joinDate=String(employee.joinDate??start),exitDate=String(employee.exitDate??end),eligible=workDays.filter(d=>d>=joinDate&&d<=exitDate);
@@ -32,7 +32,7 @@ export class PayrollService {
    const salary=await repository.salary(String(employee.id),end),monthly=Number(employee.salary??0);
    const attendance=await repository.attendance(String(employee.id),start,end),attendanceByDate=new Map(attendance.map(r=>[String(r.date),r]));
    let absentDays=0,halfDays=0,lateMinutes=0,overtimeHours=0;
-   for(const d of eligible){const row=attendanceByDate.get(d);if(row){const s=String(row.status??'').toLowerCase().replace(/[ _-]/g,'');if(s==='absent')absentDays++;if(s==='halfday')halfDays++;lateMinutes+=Math.max(0,Number(row.lateMinutes??0));overtimeHours+=Math.max(0,Number(row.overtimeMinutes??0))/60;}else if(d<=today)absentDays++;}
+   for(const d of eligible){const row=attendanceByDate.get(d);if(row){const s=String(row.status??'').toLowerCase().replace(/[ _-]/g,'');if(s==='absent')absentDays++;if(s==='halfday')halfDays++;lateMinutes+=Math.max(0,Number(row.lateMinutes??0));overtimeHours+=Math.max(0,Number(row.overtimeMinutes??0))/60;}else if(d<=cutoffDate)absentDays++;}
    const leaves=await repository.approvedLeaves(String(employee.id),start,end);let unpaidLeaveDays=0;
    for(const leave of leaves){if(leave.paid===false||leave.leaveTypeId==='LT-04')unpaidLeaveDays+=dayRange(String(leave.startDate),String(leave.endDate)).filter(d=>eligible.includes(d)&&!weeklyOffDays.includes(new Date(d+'T12:00:00').getDay())&&!holidaySet.has(d)).length;}
    const loans=await repository.activeLoans(String(employee.id)),loanDeductions=loans.map(l=>({loanId:String(l.id),amount:Math.min(Number(l.outstanding??0),Number(l.installmentAmount??0))})).filter(x=>x.amount>0);
