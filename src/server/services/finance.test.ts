@@ -19,7 +19,7 @@ describe('Phase 3 finance workflows',()=>{
  it('requires full clearance before final settlement approval and reconciles loan balances',async()=>{
   const loan=await service.createLoan({employeeId:'EMP-1',principal:20000,installmentAmount:5000,type:'loan'},accountant);
   const settlement=await service.calculateSettlement({employeeId:'EMP-1',pendingSalaryDays:10,leaveDays:3,noticeShortfallDays:1},accountant);
-  expect(settlement.netSettlement).toBeGreaterThan(0);
+  expect(Number((settlement as any).netSettlement)).toBeGreaterThan(0);
   await expect(service.approveSettlement(String(settlement.id),accountant)).rejects.toMatchObject({status:409,code:'CLEARANCE_PENDING'});
   const clearance=await service.clearance(String(settlement.id),accountant);
   for(const item of clearance)await service.updateClearance(String(item.id),{status:'cleared',notes:'Checked and cleared'},accountant);
