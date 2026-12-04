@@ -1,17 +1,19 @@
 # PayLime — HR & Payroll Management System
 
-Pakistan-focused, responsive HR and payroll UI prototype using PKR. Prompt 1 established the existing interface and demo data. Prompt 2 Phase 1 added persisted client-side state, demo authentication, role permissions, validation and shared workflow utilities. Prompt 2 Phase 2 connects People, Departments, Attendance and Leave to persisted demo stores. Prompt 2 Phase 3 now adds a persisted demo payroll calculation engine, approvals and locking, generated salary statements, computed reports, employee self-service, records and system operations. No backend or production integrations are connected.
+Pakistan-focused, responsive HR and payroll UI prototype using PKR. Prompt 1 established the existing interface and demo data. Prompt 2 Phase 1 added persisted client-side state, demo authentication, role permissions, validation and shared workflow utilities. Prompt 2 Phase 2 connects People, Departments, Attendance and Leave to persisted demo stores. Prompt 2 Phase 3 now adds a persisted demo payroll calculation engine, approvals and locking, generated salary statements, computed reports, employee self-service, records and system operations. No real server, production database, payment provider or production authentication is connected; Prompt 3 now adds a browser-only REST mock backend.
 
 ## Stack
 - React + Vite + TypeScript
 - Tailwind CSS configuration and CSS custom properties
 - React Router, Recharts dependency, lucide-react
+- MSW, Dexie IndexedDB, TanStack Query, Zod and Vitest for the browser demo backend
 - Plus Jakarta Sans
 
 ## Run locally
 ```bash
 npm install
 npm run dev
+npm test
 ```
 Production build: `npm run build` then `npm run preview`.
 
@@ -44,6 +46,10 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - `src/Styleguide.tsx` — hidden component showcase at `/styleguide`
 - `src/data.ts` — 40 Pakistani employee records, departments and sample requests
 - `src/styles.css` — design system and responsive styling
+- `src/server/` — MSW controllers, Dexie schema, repositories, auth service and demo seed
+- `src/shared/` — backend-safe types, schemas, permissions and shared engines
+- `src/api/` — typed API client and TanStack Query client/hooks
+- `docs/` — schema, ERD, OpenAPI and architecture
 - `src/main.tsx` — application entry point
 - `tailwind.config.ts` — Tailwind theme
 - `.env.example` — future API URL placeholder
