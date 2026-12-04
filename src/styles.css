@@ -82,3 +82,18 @@ html{scroll-behavior:smooth}body{color:var(--text-primary)}button,a,input,select
 .route-loading{height:4px;margin:-18px 0 14px;overflow:hidden;border-radius:99px;background:var(--surface2)}.route-loading .skeleton{height:4px;min-height:4px;width:100%;border-radius:99px;background:linear-gradient(90deg,transparent,var(--lime),transparent);animation:route-sheen .4s ease-in-out}@keyframes route-sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 
 @media print{body,.app{background:#fff!important;color:#111!important;padding:0!important}.topbar,.mobile-head,.bottom-nav,.session-warning,.page-head .page-actions,.slip-actions,.toast{display:none!important}main{max-width:none!important;margin:0!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #ddd!important;background:#fff!important;color:#111!important}.page{padding:0!important}.slip-paper{width:100%!important;box-shadow:none!important}}
+
+/* Prompt 2 Phase 2: connected People, Departments, Attendance and Leave screens. */
+.phase-feedback{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:12px 15px;border:1px solid #b6f50035;border-radius:14px;background:#b6f50012;color:var(--lime);font-size:12px}
+.phase-feedback button{background:transparent;color:inherit;font-weight:700;font-size:11px}
+.department-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.department-actions .btn{height:34px;padding:0 12px;font-size:10px}
+.department-sub-list{display:grid;gap:7px;margin-top:13px;padding-top:12px;border-top:1px solid var(--line)}
+.department-sub-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px}
+.department-sub-list span{display:flex;align-items:center;gap:6px}
+.department-sub-list small{font-size:9px}
+.org-sub-node{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:8px auto;padding:9px 12px;border-radius:12px;background:var(--surface2);color:var(--muted);font-size:10px}
+.policy-edit-row{display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.policy-edit-row label{display:grid;gap:6px;color:var(--muted);font-size:11px}
+.policy-edit-row input,.employee-form input,.employee-form select,.employee-form textarea{min-width:0}
+@media(max-width:767px){.phase-feedback{align-items:flex-start}.department-actions .btn{flex:1}.policy-edit-row{grid-template-columns:1fr}.attendance-table-card .module-head:last-child{align-items:flex-start;flex-direction:column}.attendance-table-card .page-actions{width:100%}.attendance-table-card .page-actions .btn{flex:1}}
