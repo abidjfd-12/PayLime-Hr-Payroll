@@ -11,7 +11,7 @@ export class PayrollRepository {
   private items=new DexieRepository('payroll_items');
   listRuns(){return this.runs.list({page:1,pageSize:100,sort:'-period'});}
   getRun(id:string){return this.runs.get(id);}
-  async findRunByPeriod(period:string){return rows('payroll_runs').where('period').equals(period).filter(r=>!r.deletedAt).first()??null;}
+  async findRunByPeriod(period:string){return rows('payroll_runs').where('period').equals(period).filter(r=>!r.deletedAt).first()??null;}\n  async findRunByIdempotencyKey(key:string){return rows('payroll_runs').filter(r=>r.idempotencyKey===key&&!r.deletedAt).first()??null;}
   async getItems(runId:string){return rows('payroll_items').where('payrollRunId').equals(runId).filter(r=>!r.deletedAt).toArray();}
   async getItem(runId:string,employeeId:string){return rows('payroll_items').where('payrollRunId').equals(runId).filter(r=>r.employeeId===employeeId&&!r.deletedAt).first()??null;}
   async createRun(run:BaseRecord,items:BaseRecord[]){return db.transaction('rw',rows('payroll_runs'),rows('payroll_items'),async()=>{if(await rows('payroll_runs').where('period').equals(String(run.period)).filter(r=>!r.deletedAt).count())throw Object.assign(Error('A payroll run already exists for this period'),{status:409,code:'PAYROLL_PERIOD_EXISTS'});await rows('payroll_runs').add(run);if(items.length)await rows('payroll_items').bulkAdd(items);return{run,items};});}
