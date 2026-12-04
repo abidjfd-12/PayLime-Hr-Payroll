@@ -239,3 +239,30 @@ paths:
     get: {responses: {'200': {description: Append-only balance ledger for the scoped employee}}}
   /leave/encashment:
     get: {responses: {'200': {description: Leave encashment estimate in PKR}}}
+
+  /attendance/team:
+    get:
+      parameters:
+        - {in: query, name: start, required: true, schema: {type: string, format: date}}
+        - {in: query, name: end, required: true, schema: {type: string, format: date}}
+      responses: {'200': {description: Attendance rows filtered to the manager's department or all rows for HR/Super Admin}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}}
+  /shifts:
+    get: {responses: {'200': {description: Shift configuration list}, '403': {$ref: '#/components/responses/Forbidden'}}}
+    post:
+      responses: {'201': {description: Shift created}, '409': {description: Duplicate shift name}, '422': {$ref: '#/components/responses/Invalid'}}
+  /shifts/{id}:
+    parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+    patch:
+      parameters: [{in: header, name: If-Match, required: true, schema: {type: integer}}]
+      responses: {'200': {description: Shift updated}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Invalid'}}
+    delete: {responses: {'200': {description: Shift soft deleted}, '409': {description: Shift is still assigned to employees}}}
+  /holidays:
+    get: {responses: {'200': {description: Holiday list}, '403': {$ref: '#/components/responses/Forbidden'}}}
+    post:
+      responses: {'201': {description: Holiday created}, '409': {description: Duplicate holiday date}, '422': {$ref: '#/components/responses/Invalid'}}
+  /holidays/{id}:
+    parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+    patch:
+      parameters: [{in: header, name: If-Match, required: true, schema: {type: integer}}]
+      responses: {'200': {description: Holiday updated}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Invalid'}}
+    delete: {responses: {'200': {description: Holiday soft deleted}}}
