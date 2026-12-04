@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { db } from '../db/database';
 import { requireActor } from '../middleware/auth';
-import { requestId, simulateLatency, checkLoginRateLimit } from '../middleware/pipeline';
+import { requestId, simulateLatency, checkLoginRateLimit, injectFailure } from '../middleware/pipeline';
 import { createDemoToken, verifyAccessToken } from '../security/jwt';
 import { authenticate, changePassword, createPasswordReset, resetPassword } from '../services/auth';
 import { loginSchema } from '../../shared/schemas';
@@ -20,6 +20,7 @@ export const handlers = [
     const id=requestId();
     try {
       await simulateLatency();
+      injectFailure();
       if(!checkLoginRateLimit('demo-login')) return HttpResponse.json({error:{code:'RATE_LIMITED',message:'Too many login attempts. Try again in 60 seconds.',requestId:id}},{status:429});
       const parsed=loginSchema.safeParse(await request.json());
       if(!parsed.success) return HttpResponse.json({error:{code:'VALIDATION_ERROR',message:'Check the submitted fields',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message])),requestId:id}},{status:422});
@@ -43,6 +44,7 @@ export const handlers = [
     const id=requestId();
     try {
       await simulateLatency();
+      injectFailure();
       const actor=await requireActor(request), resource=String(params.resource);
       const modules:Record<string,ModuleName>={employees:'people',departments:'departments',designations:'departments',attendance_records:'attendance',leave_requests:'leave',notifications:'notifications',payroll_runs:'payroll',payroll_items:'payroll',loans:'finance',salary_slips:'slips',announcements:'records'};
       const module=modules[resource];if(!module)throw Object.assign(Error('Endpoint not found'),{status:404});
