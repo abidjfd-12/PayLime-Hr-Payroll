@@ -57,7 +57,7 @@ export const handlers = [
       if(request.method==='GET'){
         if(recordId)return ok(await resourceService.get(resource,recordId,actor));
         const q=new URL(request.url).searchParams,filters:Record<string,string>={};
-        for(const[k,v]of q.entries()){const match=k.match(/^filter\\[([^\\]]+)\\]$/);if(match)filters[match[1]]=v;}
+        for(const[k,v]of q.entries()){const match=k.match(/^filter\[([^\]]+)\]$/);if(match)filters[match[1]]=v;}
         return HttpResponse.json(await resourceService.list(resource,{page:Number(q.get('page')||1),pageSize:Number(q.get('pageSize')||20),search:q.get('search')||undefined,sort:q.get('sort')||undefined,filters},actor));
       }
       if(request.method==='POST'){
