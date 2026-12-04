@@ -3,7 +3,7 @@ import { resetDemoData } from '../seed';
 import { requireActor } from '../middleware/auth';
 import { requestId, simulateLatency, checkLoginRateLimit, injectFailure } from '../middleware/pipeline';
 import { createDemoToken, verifyAccessToken } from '../security/jwt';
-import { authenticate, changePassword, createPasswordReset, resetPassword, getCurrentUser, getSessions, getLoginHistory } from '../services/auth';
+import { authenticate, changePassword, createPasswordReset, resetPassword, getCurrentUser, getSessions, getLoginHistory, issueSession, revokeSession } from '../services/auth';
 import { loginSchema } from '../../shared/schemas';
 import { can } from '../../shared/permissions';
 import type { ModuleName } from '../../shared/types';
@@ -33,14 +33,14 @@ export const handlers = [
   }),
   http.post('*/api/v1/auth/refresh', async ({request}) => {
     const id=requestId();
-    try { const body=await request.json() as {refreshToken?:string}; const actor=body.refreshToken?await verifyAccessToken(body.refreshToken):null; if(!actor) throw Object.assign(Error('Refresh token expired'),{status:401,code:'UNAUTHORIZED'}); return ok({accessToken:createDemoToken(actor),expiresIn:1800}); }
+    try { const body=await request.json() as {refreshToken?:string}; const actor=body.refreshToken?await verifyAccessToken(body.refreshToken,'refresh'):null; if(!actor) throw Object.assign(Error('Refresh token expired'),{status:401,code:'UNAUTHORIZED'}); return ok({accessToken:createDemoToken(actor,30,'access'),expiresIn:1800}); }
     catch(e){return error(e,id);}
   }),
-  http.post('*/api/v1/auth/logout', async ({request}) => {const id=requestId();try{await requireActor(request);return ok({loggedOut:true});}catch(e){return error(e,id);}}),
+  http.post('*/api/v1/auth/logout', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(await revokeSession(actor));}catch(e){return error(e,id);}}),
   http.get('*/api/v1/auth/me', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(await getCurrentUser(actor.userId));}catch(e){return error(e,id);}}),
-  http.get('*/api/v1/auth/sessions', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(getSessions(actor));}catch(e){return error(e,id);}}),
+  http.get('*/api/v1/auth/sessions', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(await getSessions(actor));}catch(e){return error(e,id);}}),
   http.get('*/api/v1/auth/login-history', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(await getLoginHistory(actor.userId));}catch(e){return error(e,id);}}),
-  http.post('*/api/v1/auth/2fa/verify', async ({request}) => {const id=requestId();try{const body=await request.json() as {otp?:string;challengeToken?:string};if(body.otp!=='123456')throw Object.assign(Error('Invalid verification code'),{status:422,code:'INVALID_OTP'});const actor=body.challengeToken?await verifyAccessToken(body.challengeToken):null;if(!actor)throw Object.assign(Error('2FA challenge expired'),{status:401,code:'UNAUTHORIZED'});return ok({accessToken:createDemoToken(actor),refreshToken:createDemoToken(actor,10080),expiresIn:1800});}catch(e){return error(e,id);}}),
+  http.post('*/api/v1/auth/2fa/verify', async ({request}) => {const id=requestId();try{const body=await request.json() as {otp?:string;challengeToken?:string};if(body.otp!=='123456')throw Object.assign(Error('Invalid verification code'),{status:422,code:'INVALID_OTP'});const actor=body.challengeToken?await verifyAccessToken(body.challengeToken,'challenge'):null;if(!actor)throw Object.assign(Error('2FA challenge expired'),{status:401,code:'UNAUTHORIZED'});return ok(await issueSession(actor));}catch(e){return error(e,id);}}),
   http.post('*/api/v1/auth/forgot-password', async ({request}) => {const body=await request.json() as {email?:string};return ok(await createPasswordReset(String(body.email??'')));}),
   http.post('*/api/v1/auth/reset-password', async ({request}) => {const id=requestId();try{const body=await request.json() as {email:string;token:string;password:string};return ok(await resetPassword(body.email,body.token,body.password));}catch(e){return error(e,id);}}),
   http.post('*/api/v1/auth/change-password', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);const body=await request.json() as {currentPassword:string;newPassword:string};return ok(await changePassword(actor.userId,body.currentPassword,body.newPassword));}catch(e){return error(e,id);}}),
