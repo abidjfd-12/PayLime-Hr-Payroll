@@ -1,6 +1,6 @@
-import{employeeSchema,employeeImportSchema}from'../../shared/schemas';import{EmployeeRepository}from'../repositories/employeeRepository';import{DexieRepository}from'../repositories/dexieRepository';import type{Actor,BaseRecord}from'../../shared/types';
+import{employeeSchema,employeeImportSchema}from'../../shared/schemas';import{EmployeeRepository}from'../repositories/employeeRepository';import{DexieRepository}from'../repositories/dexieRepository';import{FilesRepository}from'../repositories/filesRepository';import type{Actor,BaseRecord}from'../../shared/types';
 const repo=new EmployeeRepository(),records=new DexieRepository('employee_records'),documents=new DexieRepository('employee_documents');
-const fileRepository=new (await import('../repositories/filesRepository')).FilesRepository();const fail=(status:number,code:string,message:string,fields?:Record<string,string>)=>Object.assign(Error(message),{status,code,fields});
+const fileRepository=new FilesRepository();const fail=(status:number,code:string,message:string,fields?:Record<string,string>)=>Object.assign(Error(message),{status,code,fields});
 const validation=(issues:{path:(string|number)[];message:string}[])=>Object.fromEntries(issues.map(x=>[String(x.path[0]??'_form'),x.message]));
 export class PeopleService{
  async get(id:string,actor:Actor){const row=await repo.get(id);if(!row)throw fail(404,'NOT_FOUND','Employee not found');if(actor.role==='Employee'&&row.id!==actor.employeeId)throw fail(403,'ROW_SCOPE_DENIED','Employees may access their own profile only');if(actor.role==='Manager'&&row.departmentId!==actor.departmentId)throw fail(403,'ROW_SCOPE_DENIED','Managers may access their department only');return row;}
