@@ -1,6 +1,6 @@
 # PayLime — HR & Payroll Management System
 
-Pakistan-focused, responsive HR and payroll UI prototype using PKR. This is the UI-only Prompt 1 implementation across all three phases. Phase 2 adds dashboard analytics, employee directory management, department/role views, attendance and leave workflows. Phase 3 completes payroll, salary slips, reports, employee self-service and workspace settings. All data remains static mock data; no backend or production integrations are connected. All screens use static mock data; no backend, authentication provider, persistence, real payroll calculation, GPS, PDF generation, or external messaging is connected.
+Pakistan-focused, responsive HR and payroll UI prototype using PKR. Prompt 1 established the existing interface and demo data. Prompt 2 Phase 1 added persisted client-side state, demo authentication, role permissions, validation and shared workflow utilities. Prompt 2 Phase 2 connects People, Departments, Attendance and Leave to persisted demo stores. Payroll and reporting screens remain demo workflows; no backend or production integrations are connected.
 
 ## Stack
 - React + Vite + TypeScript
