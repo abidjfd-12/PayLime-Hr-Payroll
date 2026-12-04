@@ -13,6 +13,46 @@ export class SystemService{
  async requestProfileChange(input:Record<string,unknown>,actor:Actor){if(actor.role!=='Employee'||!actor.employeeId)throw fail(403,'FORBIDDEN','Only an employee can submit a self-service profile request');const existing=(await repository.list('profile_update_requests')).data.find(r=>r.employeeId===actor.employeeId&&r.status==='pending');if(existing)throw fail(409,'REQUEST_PENDING','You already have a pending profile update request');return repository.create('profile_update_requests',row('PROFILE-'+crypto.randomUUID(),{employeeId:actor.employeeId,requestedJson:input,status:'pending'}));}
  async profileRequests(actor:Actor){admin(actor);return(await repository.list('profile_update_requests')).data;}
  async reviewProfileRequest(id:string,input:any,actor:Actor){admin(actor);const current=await repository.get('profile_update_requests',id);if(!current)throw fail(404,'NOT_FOUND','Profile request not found');if(current.status!=='pending')throw fail(409,'INVALID_REQUEST_STATE','Profile request already reviewed');if(!['approved','rejected'].includes(input.status))throw fail(422,'VALIDATION_ERROR','Status must be approved or rejected');const result=await repository.update('profile_update_requests',id,{status:input.status,reviewedBy:actor.userId,reviewedAt:stamp(),reviewComment:String(input.comment??'')},Number(current.version));if(input.status==='approved'){const employee=await repository.get('employees',String(current.employeeId));if(employee){const patch=(current.requestedJson??{}) as Record<string,unknown>;const safe=Object.fromEntries(Object.entries(patch).filter(([k])=>['name','phone','address','emergencyContact'].includes(k)));await repository.update('employees',String(employee.id),safe,Number(employee.version));}}return result;}
+ async employeeRecords(actor:Actor){
+  const rows=(await repository.list('employee_records')).data;
+  if(actor.role==='Employee'){if(!actor.employeeId)throw fail(403,'ROW_SCOPE_DENIED','Employee profile is not linked');return rows.filter(r=>r.employeeId===actor.employeeId);}
+  if(actor.role==='Manager'){const employees=(await repository.list('employees')).data,ids=new Set(employees.filter(e=>e.departmentId===actor.departmentId).map(e=>String(e.id)));return rows.filter(r=>ids.has(String(r.employeeId)));}
+  if(!['HR','Super Admin'].includes(actor.role))throw fail(403,'FORBIDDEN','Employee record access is restricted');
+  return rows;
+ }
+ async createEmployeeRecord(input:Record<string,unknown>,actor:Actor){
+  const employeeId=actor.role==='Employee'?String(actor.employeeId??''):String(input.employeeId??'');
+  if(!employeeId)throw fail(422,'EMPLOYEE_REQUIRED','An employee profile is required');
+  if(actor.role==='Employee'&&!actor.employeeId)throw fail(403,'ROW_SCOPE_DENIED','Employee profile is not linked');
+  if(!['Employee','HR','Super Admin'].includes(actor.role))throw fail(403,'FORBIDDEN','Only employees and HR administrators can add employee records');
+  const employee=await repository.get('employees',employeeId);if(!employee)throw fail(404,'EMPLOYEE_NOT_FOUND','Employee not found');
+  const type=String(input.type??input.recordType??'document');
+  if(!['document','certificate','contract','promotion','warning','exit','other'].includes(type))throw fail(422,'INVALID_RECORD_TYPE','Unsupported employee record type');
+  const effectiveDate=String(input.effectiveDate??input.issueDate??stamp().slice(0,10));
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(effectiveDate)||Number.isNaN(Date.parse(effectiveDate)))throw fail(422,'INVALID_DATE','A valid issue or effective date is required');
+  const details=input.details&&typeof input.details==='object'?input.details as Record<string,unknown>:{title:input.title,category:input.category,issueDate:input.issueDate,expiryDate:input.expiryDate};
+  const expiryDate=String(details.expiryDate??input.expiryDate??'');
+  if(expiryDate&&(!/^\\d{4}-\\d{2}-\\d{2}$/.test(expiryDate)||Number.isNaN(Date.parse(expiryDate))))throw fail(422,'INVALID_DATE','Expiry date must be a valid YYYY-MM-DD date');
+  if(actor.role==='Employee'&&type!=='document')throw fail(403,'FORBIDDEN','Employees may submit document records only');
+  return repository.create('employee_records',row('ER-'+crypto.randomUUID(),{employeeId,type,effectiveDate,issueDate:effectiveDate,expiryDate:expiryDate||null,title:String(details.title??'Employee record').trim(),category:String(details.category??type),reason:String(input.reason??''),details,status:'active',createdBy:actor.userId}));
+ }
+ async kpis(period:string|undefined,actor:Actor){
+  if(!['Super Admin','HR','Manager','Employee'].includes(actor.role))throw fail(403,'FORBIDDEN','KPI access is restricted');
+  const rows=(await repository.list('kpis')).data;
+  const employeeId=actor.role==='Employee'?String(actor.employeeId??''):undefined;
+  if(actor.role==='Employee'&&!employeeId)throw fail(403,'ROW_SCOPE_DENIED','Employee profile is not linked');
+  const employees=(actor.role==='Manager')?(await repository.list('employees')).data:[];
+  const ids=new Set(employees.filter(e=>e.departmentId===actor.departmentId).map(e=>String(e.id)));
+  return rows.filter(r=>(!period||r.period===period)&&(!employeeId||r.employeeId===employeeId)&&(actor.role!=='Manager'||ids.has(String(r.employeeId))));
+ }
+ async createKpi(input:Record<string,unknown>,actor:Actor){
+  if(!['Super Admin','HR'].includes(actor.role))throw fail(403,'FORBIDDEN','Only HR and Super Admin can create KPI reviews');
+  const employeeId=String(input.employeeId??''),employee=await repository.get('employees',employeeId),period=String(input.period??'');
+  if(!employee)throw fail(404,'EMPLOYEE_NOT_FOUND','Employee not found');
+  if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(period))throw fail(422,'INVALID_PERIOD','KPI period must use YYYY-MM format');
+  const score=Number(input.score);if(!Number.isFinite(score)||score<0||score>100)throw fail(422,'INVALID_SCORE','KPI score must be between 0 and 100');
+  return repository.create('kpis',row('KPI-'+crypto.randomUUID(),{employeeId,period,score,category:String(input.category??'Overall'),notes:String(input.notes??''),reviewedBy:actor.userId}));
+ }
  async recruitment(actor:Actor){admin(actor);return(await repository.list('recruitment_candidates')).data;}
  async createCandidate(input:any,actor:Actor){admin(actor);if(String(input.name??'').trim().length<2||(input.email&&!String(input.email).includes('@')))throw fail(422,'VALIDATION_ERROR','Candidate name and a valid optional email are required');const email=String(input.email??'').trim().toLowerCase(),existing=email?(await repository.list('recruitment_candidates')).data.find(r=>String(r.email).toLowerCase()===email):null;if(existing)throw fail(409,'DUPLICATE_CANDIDATE','A candidate with this email already exists');return repository.create('recruitment_candidates',row('CAND-'+crypto.randomUUID(),{name:String(input.name).trim(),email,phone:String(input.phone??''),appliedFor:String(input.appliedFor??''),stage:'applied'}));}
  async updateCandidate(id:string,input:any,actor:Actor){admin(actor);const current=await repository.get('recruitment_candidates',id);if(!current)throw fail(404,'NOT_FOUND','Candidate not found');if(input.stage&&!['applied','screening','interview','offer','hired','rejected'].includes(input.stage))throw fail(422,'VALIDATION_ERROR','Invalid recruitment stage');return repository.update('recruitment_candidates',id,{stage:input.stage??current.stage,notes:input.notes??current.notes},Number(input.version??current.version));}
