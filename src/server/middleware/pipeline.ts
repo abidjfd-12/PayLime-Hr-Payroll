@@ -26,8 +26,7 @@ export function createApiPipeline(steps:ApiPipelineSteps):PipelineMiddleware{
   ...(steps.authorize?[steps.authorize]:[]),
   ...(steps.validate?[steps.validate]:[]),
   steps.handler,
-  ...(steps.audit?[steps.audit]:[]),
-  ...(steps.errorMapper?[steps.errorMapper]:[])
+  ...(steps.audit?[steps.audit]:[])
  ];
- return async context=>{let index=-1;const dispatch=async(i:number):Promise<void>=>{if(i<=index)throw new Error('Middleware next() called more than once');index=i;const current=ordered[i];if(current)await current(context,()=>dispatch(i+1));};await dispatch(0);};
+ return async context=>{let index=-1;const dispatch=async(i:number):Promise<void>=>{if(i<=index)throw new Error('Middleware next() called more than once');index=i;const current=ordered[i];if(current)await current(context,()=>dispatch(i+1));};try{await dispatch(0);}catch(error){context.error=error;if(steps.errorMapper)await steps.errorMapper(context,async()=>{});else throw error;}};
 }
