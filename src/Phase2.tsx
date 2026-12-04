@@ -7,6 +7,8 @@ import {correctionRequests,shifts as shiftSeed} from './data/attendance';
 import {useZodForm} from './hooks/useZodForm';
 import {leaveSchema,attendanceCorrectionSchema,exportToExcel,exportToCSV} from './lib/shared';
 import {clockMinutes,deriveAttendanceMetrics} from './lib/attendance';
+import {phase2Api,useAttendanceRows,useAttendanceCorrections,useLeaveRequests,useLeaveBalances,useTeamAvailability} from './api/phase2';
+import {resourceApi,useResourceList} from './api/resources';
 const isoDate=(d:Date)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const isoToday=()=>isoDate(new Date());
 const timeLabel=(date=new Date())=>date.toLocaleTimeString('en-PK',{hour:'2-digit',minute:'2-digit'});
@@ -18,9 +20,12 @@ export function Attendance(){
  const employees=employeeStore(s=>s.items),user=authStore(s=>s.user),role=authStore(s=>s.role),settings=settingsStore(s=>s.settings),saveSettings=settingsStore(s=>s.update);
  const [month,setMonth]=useState(new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'})),[team,setTeam]=useState('All departments'),[showRoster,setShowRoster]=useState(false),[manualOpen,setManualOpen]=useState(false),[correctionOpen,setCorrectionOpen]=useState(false),[rulesOpen,setRulesOpen]=useState(false),[feedback,setFeedback]=useState('');
  const [gpsStatus,setGpsStatus]=useState('Location not requested');
- const [manual,setManual]=useState({employeeId:'',date:isoToday(),checkIn:'09:00',checkOut:'18:00',status:'Present'}),[correction,setCorrection]=useState({employeeId:user?.employeeId||'PL-1001',date:isoToday(),newIn:'09:00',newOut:'18:00',reason:''});
+ const [manual,setManual]=useState({employeeId:'',date:isoToday(),checkIn:'09:00',checkOut:'18:00',status:'Present',reason:''}),[correction,setCorrection]=useState({employeeId:user?.employeeId||'EMP-0001',date:isoToday(),newIn:'09:00',newOut:'18:00',reason:''});
  const [rules,setRules]=useState({start:settings.shift.start,end:settings.shift.end,graceMinutes:String(settings.shift.graceMinutes)});
- useEffect(()=>{if(!records.some((r:any)=>r.kind==='correction'))correctionRequests.forEach(r=>add({...r,date:isoDate(new Date(r.date+' 12:00:00')),kind:'correction',status:'Pending',createdAt:new Date().toISOString()}));},[]);
+ const queryMonth=new Date(month+' 1'),queryStart=isoDate(new Date(queryMonth.getFullYear(),queryMonth.getMonth(),1)),queryEnd=isoDate(new Date(queryMonth.getFullYear(),queryMonth.getMonth()+1,0)),attendanceQuery=useAttendanceRows(queryStart,queryEnd,user?.employeeId??'',role),correctionsQuery=useAttendanceCorrections(),shiftQuery=useResourceList('shifts',{page:1,pageSize:100},role==='HR'||role==='Super Admin'||role==='Manager');
+ useEffect(()=>{const rows=(attendanceQuery.data as any)?.data;if(!Array.isArray(rows))return;const mapped=rows.map((r:any)=>{const employee=employees.find((e:any)=>e.id===r.employeeId);return{...r,name:employee?.name??r.employeeId,department:employee?.department??r.department??'',shift:settings.shift.start+' – '+settings.shift.end,checkIn:r.checkIn??'—',checkOut:r.checkOut??'—',gpsStatus:r.gps?'Location captured':'Location not recorded',accuracy:r.gps?.accuracy,latitude:r.gps?.latitude,longitude:r.gps?.longitude};});attendanceStore.setState({items:[...mapped,...attendanceStore.getState().items.filter((r:any)=>r.kind==='correction')]});},[attendanceQuery.data,employees,settings.shift]);
+ useEffect(()=>{const rows=(correctionsQuery.data as any)?.data;if(!Array.isArray(rows))return;const mapped=rows.map((r:any)=>{const employee=employees.find((e:any)=>e.id===r.employeeId);return{...r,kind:'correction',name:employee?.name??r.employeeId,department:employee?.department??'',newIn:r.requestedValues?.checkIn??'',newOut:r.requestedValues?.checkOut??''};});attendanceStore.setState({items:[...attendanceStore.getState().items.filter((r:any)=>r.kind!=='correction'),...mapped]});},[correctionsQuery.data,employees]);
+
  const scope=role==='Employee'?records.filter((r:any)=>r.employeeId===user?.employeeId):role==='Manager'?records.filter((r:any)=>r.department===user?.department):records;
  const attendance=scope.filter((r:any)=>r.kind!=='correction');
  const filtered=attendance.filter((r:any)=>(team==='All departments'||r.department===team));
