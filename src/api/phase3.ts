@@ -38,17 +38,17 @@ export const phase3Api={
  restore:(body:unknown)=>api.post<any>('/system/import',body),
  profileRequest:(body:unknown)=>api.post<any>('/profile_update_requests',body)
 };
-export function usePayrollRuns(){return useQuery({...q(['payroll','runs']),queryFn:phase3Api.payrollRuns});}
+export function usePayrollRuns(enabled=true){return useQuery({...q(['payroll','runs']),queryFn:phase3Api.payrollRuns,enabled});}
 export function usePayrollRun(id:string){return useQuery({...q(['payroll','run',id]),queryFn:()=>phase3Api.payrollRun(id),enabled:!!id});}
-export function useLoans(){return useQuery({...q(['finance','loans']),queryFn:phase3Api.loans});}
-export function useSettlements(){return useQuery({...q(['finance','settlements']),queryFn:phase3Api.settlements});}
-export function useSlips(){return useQuery({...q(['payroll','slips']),queryFn:phase3Api.slips});}
+export function useLoans(enabled=true){return useQuery({...q(['finance','loans']),queryFn:phase3Api.loans,enabled});}
+export function useSettlements(enabled=true){return useQuery({...q(['finance','settlements']),queryFn:phase3Api.settlements,enabled});}
+export function useSlips(enabled=true){return useQuery({...q(['payroll','slips']),queryFn:phase3Api.slips,enabled});}
 export function useReport(type:string,period:string,departmentId?:string){return useQuery({...q(['reports',type,period,departmentId]),queryFn:()=>phase3Api.reports(type,period,departmentId),enabled:!!period});}
-export function useSystemSettings(){return useQuery({...q(['system','settings']),queryFn:phase3Api.settings});}
-export function useSystemNotifications(){return useQuery({...q(['system','notifications']),queryFn:phase3Api.notifications});}
-export function useSystemAudit(){return useQuery({...q(['system','audit']),queryFn:phase3Api.audit});}
-export function useAnnouncements(){return useQuery({...q(['system','announcements']),queryFn:phase3Api.announcements});}
-export function useRecruitment(){return useQuery({...q(['system','recruitment']),queryFn:phase3Api.recruitment});}
-export function useAssets(){return useQuery({...q(['system','assets']),queryFn:phase3Api.assets});}
-export function useExpenses(){return useQuery({...q(['finance','expenses']),queryFn:phase3Api.expenses});}
+export function useSystemSettings(enabled=true){return useQuery({...q(['system','settings']),queryFn:phase3Api.settings,enabled});}
+export function useSystemNotifications(enabled=true){return useQuery({...q(['system','notifications']),queryFn:phase3Api.notifications,enabled});}
+export function useSystemAudit(enabled=true){return useQuery({...q(['system','audit']),queryFn:phase3Api.audit,enabled});}
+export function useAnnouncements(enabled=true){return useQuery({...q(['system','announcements']),queryFn:phase3Api.announcements,enabled});}
+export function useRecruitment(enabled=true){return useQuery({...q(['system','recruitment']),queryFn:phase3Api.recruitment,enabled});}
+export function useAssets(enabled=true){return useQuery({...q(['system','assets']),queryFn:phase3Api.assets,enabled});}
+export function useExpenses(enabled=true){return useQuery({...q(['finance','expenses']),queryFn:phase3Api.expenses,enabled});}
 export function usePhase3Mutation<T>(mutationFn:(input:T)=>Promise<unknown>,invalidate:unknown[][]){const client=useQueryClient();return useMutation({mutationFn,onSuccess:async()=>{await Promise.all(invalidate.map(key=>client.invalidateQueries({queryKey:['paylime',...key]})));}});}
