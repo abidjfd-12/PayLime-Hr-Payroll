@@ -33,9 +33,10 @@ export class SystemService{
   return rows;
  }
  async createEmployeeRecord(input:Record<string,unknown>,actor:Actor){
-  const employeeId=actor.role==='Employee'?String(actor.employeeId??''):String(input.employeeId??'');
-  if(!employeeId)throw fail(422,'EMPLOYEE_REQUIRED','An employee profile is required');
   if(actor.role==='Employee'&&!actor.employeeId)throw fail(403,'ROW_SCOPE_DENIED','Employee profile is not linked');
+  if(actor.role==='Employee'&&input.employeeId!==undefined&&String(input.employeeId)!==String(actor.employeeId))throw fail(403,'ROW_SCOPE_DENIED','Employees may add records only to their own profile');
+  const employeeId=actor.role==='Employee'?String(actor.employeeId):String(input.employeeId??'');
+  if(!employeeId)throw fail(422,'EMPLOYEE_REQUIRED','An employee profile is required');
   if(!['Employee','HR','Super Admin'].includes(actor.role))throw fail(403,'FORBIDDEN','Only employees and HR administrators can add employee records');
   const employee=await repository.get('employees',employeeId);if(!employee)throw fail(404,'EMPLOYEE_NOT_FOUND','Employee not found');
   const type=String(input.type??input.recordType??'document');
