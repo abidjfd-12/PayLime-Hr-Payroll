@@ -1,9 +1,8 @@
 import { http, HttpResponse } from 'msw';
-import { db } from '../db/database';
 import { requireActor } from '../middleware/auth';
 import { requestId, simulateLatency, checkLoginRateLimit, injectFailure } from '../middleware/pipeline';
 import { createDemoToken, verifyAccessToken } from '../security/jwt';
-import { authenticate, changePassword, createPasswordReset, resetPassword } from '../services/auth';
+import { authenticate, changePassword, createPasswordReset, resetPassword, getCurrentUser, getSessions, getLoginHistory } from '../services/auth';
 import { loginSchema } from '../../shared/schemas';
 import { can } from '../../shared/permissions';
 import type { ModuleName } from '../../shared/types';
@@ -35,9 +34,9 @@ export const handlers = [
     catch(e){return error(e,id);}
   }),
   http.post('/api/v1/auth/logout', async ({request}) => {const id=requestId();try{await requireActor(request);return ok({loggedOut:true});}catch(e){return error(e,id);}}),
-  http.get('/api/v1/auth/me', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);const user=await db.users.get(actor.userId);if(!user)throw Object.assign(Error('User not found'),{status:404});return ok({id:user.id,name:user.name,email:user.email,role:user.role,employeeId:user.employeeId});}catch(e){return error(e,id);}}),
-  http.get('/api/v1/auth/sessions', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok([{id:'current',userId:actor.userId,current:true}]);}catch(e){return error(e,id);}}),
-  http.get('/api/v1/auth/login-history', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(await db.login_history.where('userId').equals(actor.userId).toArray());}catch(e){return error(e,id);}}),
+  http.get('/api/v1/auth/me', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(await getCurrentUser(actor.userId));}catch(e){return error(e,id);}}),
+  http.get('/api/v1/auth/sessions', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(getSessions(actor));}catch(e){return error(e,id);}}),
+  http.get('/api/v1/auth/login-history', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(await getLoginHistory(actor.userId));}catch(e){return error(e,id);}}),
   http.post('/api/v1/auth/2fa/verify', async ({request}) => {const id=requestId();try{const body=await request.json() as {otp?:string;challengeToken?:string};if(body.otp!=='123456')throw Object.assign(Error('Invalid verification code'),{status:422,code:'INVALID_OTP'});const actor=body.challengeToken?await verifyAccessToken(body.challengeToken):null;if(!actor)throw Object.assign(Error('2FA challenge expired'),{status:401,code:'UNAUTHORIZED'});return ok({accessToken:createDemoToken(actor),refreshToken:createDemoToken(actor,10080),expiresIn:1800});}catch(e){return error(e,id);}}),
   http.post('/api/v1/auth/forgot-password', async ({request}) => {const body=await request.json() as {email?:string};return ok(await createPasswordReset(String(body.email??'')));}),
   http.post('/api/v1/auth/reset-password', async ({request}) => {const id=requestId();try{const body=await request.json() as {email:string;token:string;password:string};return ok(await resetPassword(body.email,body.token,body.password));}catch(e){return error(e,id);}}),
