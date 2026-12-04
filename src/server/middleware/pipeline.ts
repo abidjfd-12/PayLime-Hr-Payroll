@@ -12,3 +12,22 @@ export function checkLoginRateLimit(key: string, limit = 5, windowMs = 60_000) {
 }
 
 export function injectFailure(){if(import.meta.env.VITE_MOCK_FAILURES==='true'&&Math.random()<0.08)throw Object.assign(Error('Simulated backend outage'),{status:503,code:'SERVICE_UNAVAILABLE'});if(import.meta.env.VITE_MOCK_OFFLINE==='true')throw Object.assign(Error('Demo API is offline'),{status:503,code:'OFFLINE'});}
+
+export type PipelineContext={request:Request;requestId:string;actor?:import('../../shared/types').Actor;body?:unknown;result?:unknown;error?:unknown};
+export type PipelineNext=()=>Promise<void>;
+export type PipelineMiddleware=(context:PipelineContext,next:PipelineNext)=>Promise<void>;
+export type ApiPipelineSteps={rateLimit?:PipelineMiddleware;authenticate?:PipelineMiddleware;authorize?:PipelineMiddleware;validate?:PipelineMiddleware;handler:PipelineMiddleware;audit?:PipelineMiddleware;errorMapper?:PipelineMiddleware};
+export function createApiPipeline(steps:ApiPipelineSteps):PipelineMiddleware{
+ const ordered:PipelineMiddleware[]=[
+  async(c,n)=>{c.requestId=requestId();await n();},
+  async(_c,n)=>{await simulateLatency();injectFailure();await n();},
+  ...(steps.rateLimit?[steps.rateLimit]:[]),
+  ...(steps.authenticate?[steps.authenticate]:[]),
+  ...(steps.authorize?[steps.authorize]:[]),
+  ...(steps.validate?[steps.validate]:[]),
+  steps.handler,
+  ...(steps.audit?[steps.audit]:[]),
+  ...(steps.errorMapper?[steps.errorMapper]:[])
+ ];
+ return async context=>{let index=-1;const dispatch=async(i:number):Promise<void>=>{if(i<=index)throw new Error('Middleware next() called more than once');index=i;const current=ordered[i];if(current)await current(context,()=>dispatch(i+1));};await dispatch(0);};
+}
