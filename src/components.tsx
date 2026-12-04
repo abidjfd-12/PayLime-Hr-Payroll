@@ -2,7 +2,7 @@ import {useState} from 'react';
 import type {ReactNode,ButtonHTMLAttributes,InputHTMLAttributes,HTMLAttributes,KeyboardEvent} from 'react';
 import {CheckCircle2,Clock3,AlertCircle,Search,Plus,MoreHorizontal,X,Filter,ChevronRight} from 'lucide-react';
 
-export function Button({children,kind='primary',...p}:{children:ReactNode;kind?:'primary'|'secondary'|'ghost'}&ButtonHTMLAttributes<HTMLButtonElement>){return <button className={'btn '+kind} {...p}>{children}</button>}
+export function Button({children,kind='primary',block=false,...p}:{children:ReactNode;kind?:'primary'|'secondary'|'ghost';block?:boolean}&ButtonHTMLAttributes<HTMLButtonElement>){return <button className={'btn '+kind+(block?' block':'')} {...p}>{children}</button>}
 export function Card({children,className='',...props}:{children:ReactNode;className?:string}&HTMLAttributes<HTMLElement>){return <section className={'card '+className} {...props}>{children}</section>}
 export function Stat({label,value,delta}:{label:string;value:string;delta?:string}){return <Card><small className="muted">{label}</small><strong className="stat">{value}</strong>{delta&&<small className="delta">↗ {delta}</small>}</Card>}
 export function Status({value}:{value:string}){const v=value.toLowerCase(),I=v==='active'||v==='ready'||v==='approved'||v==='present'?CheckCircle2:v.includes('pending')||v.includes('leave')||v.includes('late')?Clock3:AlertCircle;const kind=v==='active'||v==='ready'||v==='approved'||v==='present'?'ok':v.includes('pending')||v.includes('leave')||v.includes('late')?'warn':'bad';return <span className={'status '+kind}><I size={12}/>{value}</span>}
