@@ -3,10 +3,10 @@ import { resetDemoData } from '../seed';
 import { requireActor } from '../middleware/auth';
 import { requestId, simulateLatency, checkLoginRateLimit, injectFailure } from '../middleware/pipeline';
 import { createDemoToken, verifyAccessToken } from '../security/jwt';
-import { authenticate, changePassword, createPasswordReset, resetPassword, getCurrentUser, getSessions, getLoginHistory, issueSession, revokeSession, isSessionActive } from '../services/auth';
+import { authenticate, changePassword, createPasswordReset, resetPassword, getCurrentUser, getSessions, getLoginHistory, issueSession, revokeSession, isSessionActive, getActorByEmail } from '../services/auth';
 import { loginSchema } from '../../shared/schemas';
 import { can } from '../../shared/permissions';
-import type { ModuleName } from '../../shared/types';
+import type { ModuleName, Actor } from '../../shared/types';
 import { auditMutation } from '../middleware/audit';
 import { authorize, authorizeRow } from '../middleware/authorize';
 import { DexieRepository } from '../repositories/dexieRepository';
@@ -28,7 +28,7 @@ export const handlers = [
       if(!checkLoginRateLimit('demo-login')) return HttpResponse.json({error:{code:'RATE_LIMITED',message:'Too many login attempts. Try again in 60 seconds.',requestId:id}},{status:429});
       const parsed=loginSchema.safeParse(await request.json());
       if(!parsed.success) return HttpResponse.json({error:{code:'VALIDATION_ERROR',message:'Check the submitted fields',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message])),requestId:id}},{status:422});
-      return ok(await authenticate(parsed.data.email,parsed.data.password));
+      const result=await authenticate(parsed.data.email,parsed.data.password);if('user'in result){const actor:Actor={userId:String(result.user.id),name:String(result.user.name),role:result.user.role as Actor['role'],employeeId:result.user.employeeId as string|null};await auditMutation(actor,'login','auth','users',actor.userId,null,{email:parsed.data.email,role:actor.role});}return ok(result);
     } catch(e) { return error(e,id); }
   }),
   http.post('*/api/v1/auth/refresh', async ({request}) => {
@@ -36,14 +36,14 @@ export const handlers = [
     try { await simulateLatency();injectFailure();const body=await request.json() as {refreshToken?:string}; const actor=body.refreshToken?await verifyAccessToken(body.refreshToken,'refresh'):null; if(!actor||!(await isSessionActive(actor))) throw Object.assign(Error('Refresh token expired or session revoked'),{status:401,code:'UNAUTHORIZED'}); return ok({accessToken:createDemoToken(actor,30,'access'),expiresIn:1800}); }
     catch(e){return error(e,id);}
   }),
-  http.post('*/api/v1/auth/logout', async ({request}) => {const id=requestId();try{await simulateLatency();injectFailure();const actor=await requireActor(request);return ok(await revokeSession(actor));}catch(e){return error(e,id);}}),
+  http.post('*/api/v1/auth/logout', async ({request}) => {const id=requestId();try{await simulateLatency();injectFailure();const actor=await requireActor(request),result=await revokeSession(actor);await auditMutation(actor,'logout','auth','sessions',actor.sessionId??actor.userId,{active:true},{active:false});return ok(result);}catch(e){return error(e,id);}}),
   http.get('*/api/v1/auth/me', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(await getCurrentUser(actor.userId));}catch(e){return error(e,id);}}),
   http.get('*/api/v1/auth/sessions', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(await getSessions(actor));}catch(e){return error(e,id);}}),
   http.get('*/api/v1/auth/login-history', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(await getLoginHistory(actor.userId));}catch(e){return error(e,id);}}),
-  http.post('*/api/v1/auth/2fa/verify', async ({request}) => {const id=requestId();try{await simulateLatency();injectFailure();const body=await request.json() as {otp?:string;challengeToken?:string};if(body.otp!=='123456')throw Object.assign(Error('Invalid verification code'),{status:422,code:'INVALID_OTP'});const actor=body.challengeToken?await verifyAccessToken(body.challengeToken,'challenge'):null;if(!actor)throw Object.assign(Error('2FA challenge expired'),{status:401,code:'UNAUTHORIZED'});return ok(await issueSession(actor));}catch(e){return error(e,id);}}),
+  http.post('*/api/v1/auth/2fa/verify', async ({request}) => {const id=requestId();try{await simulateLatency();injectFailure();const body=await request.json() as {otp?:string;challengeToken?:string};if(body.otp!=='123456')throw Object.assign(Error('Invalid verification code'),{status:422,code:'INVALID_OTP'});const actor=body.challengeToken?await verifyAccessToken(body.challengeToken,'challenge'):null;if(!actor)throw Object.assign(Error('2FA challenge expired'),{status:401,code:'UNAUTHORIZED'});const session=await issueSession(actor);await auditMutation(actor,'2fa_verified','auth','sessions',actor.userId,null,{verified:true});return ok(session);}catch(e){return error(e,id);}}),
   http.post('*/api/v1/auth/forgot-password', async ({request}) => {const id=requestId();try{await simulateLatency();injectFailure();const body=await request.json() as {email?:string};return ok(await createPasswordReset(String(body.email??'')));}catch(e){return error(e,id);}}),
-  http.post('*/api/v1/auth/reset-password', async ({request}) => {const id=requestId();try{await simulateLatency();injectFailure();const body=await request.json() as {email:string;token:string;password:string};return ok(await resetPassword(body.email,body.token,body.password));}catch(e){return error(e,id);}}),
-  http.post('*/api/v1/auth/change-password', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);const body=await request.json() as {currentPassword:string;newPassword:string};return ok(await changePassword(actor.userId,body.currentPassword,body.newPassword));}catch(e){return error(e,id);}}),
+  http.post('*/api/v1/auth/reset-password', async ({request}) => {const id=requestId();try{await simulateLatency();injectFailure();const body=await request.json() as {email:string;token:string;password:string};const result=await resetPassword(body.email,body.token,body.password);const actor=await getActorByEmail(body.email);if(actor)await auditMutation(actor,'password_reset','auth','users',actor.userId,null,{passwordChanged:true});return ok(result);}catch(e){return error(e,id);}}),
+  http.post('*/api/v1/auth/change-password', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);const body=await request.json() as {currentPassword:string;newPassword:string};const result=await changePassword(actor.userId,body.currentPassword,body.newPassword);await auditMutation(actor,'password_change','auth','users',actor.userId,null,{passwordChanged:true});return ok(result);}catch(e){return error(e,id);}}),
   http.post('*/api/v1/system/reset-demo-data',async({request})=>{const id=requestId();try{const actor=await requireActor(request);if(actor.role!=='Super Admin')throw Object.assign(Error('Only Super Admin can reset demo data'),{status:403,code:'FORBIDDEN'});const result=await resetDemoData();return ok(result);}catch(e){return error(e,id);}}),
   http.all('*/api/v1/:resource/:id?', async ({request,params}) => {
     const id=requestId();
