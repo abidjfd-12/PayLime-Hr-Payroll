@@ -1,6 +1,8 @@
 # PayLime browser DB schema — Postgres migration contract
 All business tables carry `id text primary key`, `version integer not null default 1`, `created_at timestamptz not null`, `updated_at timestamptz not null`, `created_by text`, `updated_by text`, and nullable `deleted_at timestamptz`. IDs referenced by other rows are foreign-key candidates. Money uses integer PKR; dates use date; instants use timestamptz; structured payloads use jsonb. Dexie uses camelCase keys; convert them to the snake_case names below in Prompt 6.
 
+Dexie schema version 5 adds the compound `[payrollRunId+employeeId]` index on `payroll_items`, used by payroll approvals, adjustments and payment-method updates. The relational contract enforces the corresponding unique `(payroll_run_id, employee_id)` pair.
+
 | Table | Domain columns and SQL types | Relations / constraints |
 |---|---|---|
 | users | name text, email citext, password_hash text, role_id text, employee_id text, department_id text, active boolean, two_factor_enabled boolean | email unique; role_id → roles; employee_id → employees |
