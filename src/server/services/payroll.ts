@@ -20,8 +20,9 @@ export class PayrollService {
   if(idempotencyKey){const previous=await repository.findRunByIdempotencyKey(idempotencyKey);if(previous)return{...previous,items:await repository.getItems(String(previous.id))};}if(await repository.findRunByPeriod(period))throw fail(409,'PAYROLL_PERIOD_EXISTS','A payroll run already exists for this period');
   const [year,month]=period.split('-').map(Number),start=iso(date(year,month-1,1)),end=iso(date(year,month,0)),settings=await repository.settings();
   const payrollSettings=getSetting(settings,'payroll',{taxSlabs:defaultSlabs,providentFundPercent:5,eobiAmount:370,weeklyOffDays:[0,6],graceMinutes:10,shift:{end:'18:00'}});
+  const attendanceSettings=getSetting(settings,'attendance',{weeklyOffDays:[0,6],shift:{end:'18:00'}});
   const taxSlabs=Array.isArray(payrollSettings.taxSlabs)?payrollSettings.taxSlabs:defaultSlabs;
-  const weeklyOffDays=Array.isArray(payrollSettings.weeklyOffDays)?payrollSettings.weeklyOffDays:[0,6];
+  const weeklyOffDays=Array.isArray(payrollSettings.weeklyOffDays)?payrollSettings.weeklyOffDays:Array.isArray(attendanceSettings.weeklyOffDays)?attendanceSettings.weeklyOffDays:[0,6];
   const holidays=await repository.holidays(start,end),holidaySet=new Set(holidays.map(h=>String(h.date)));
   const allDays=dayRange(start,end),workDays=allDays.filter(d=>!weeklyOffDays.includes(new Date(d+'T12:00:00').getDay())&&!holidaySet.has(d));
   const today=stamp().slice(0,10),now=new Date(),shiftEnd=String(payrollSettings.shift?.end??attendanceSettings.shift?.end??'18:00').split(':').map(Number),beforeShiftEnd=now.getHours()*60+now.getMinutes()<shiftEnd[0]*60+(shiftEnd[1]??0),yesterday=new Date(now);yesterday.setDate(yesterday.getDate()-1);const cutoffDate=period===today.slice(0,7)&&beforeShiftEnd?iso(yesterday):period<today.slice(0,7)?end:today;const employees=await repository.employees(),items:BaseRecord[]=[];
