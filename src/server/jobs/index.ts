@@ -1,0 +1,5 @@
+export type DemoJobContext={actorId:string;runAt:string;metadata?:Record<string,unknown>};
+export type DemoJobResult={job:string;startedAt:string;finishedAt:string;result:unknown};
+export type DemoJobHandler=(context:DemoJobContext)=>Promise<unknown>;
+export class DemoJobRegistry{private handlers=new Map<string,DemoJobHandler>();private runs:DemoJobResult[]=[];register(name:string,handler:DemoJobHandler){if(this.handlers.has(name))throw new Error('Job already registered: '+name);this.handlers.set(name,handler);}async run(name:string,context:DemoJobContext):Promise<DemoJobResult>{const handler=this.handlers.get(name);if(!handler)throw Object.assign(Error('Unknown job: '+name),{status:404,code:'JOB_NOT_FOUND'});const startedAt=new Date().toISOString();const result=await handler(context);const run={job:name,startedAt,finishedAt:new Date().toISOString(),result};this.runs.unshift(run);return run;}history(){return this.runs.map(run=>({...run}));}}
+export const demoJobs=new DemoJobRegistry();

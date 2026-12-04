@@ -1,10 +1,8 @@
 import 'fake-indexeddb/auto';
 import {beforeAll,beforeEach,afterAll,describe,it,expect} from 'vitest';
-import {setupServer} from 'msw/node';
 import {db} from '../src/server/db/database';
 import {seedDemoData} from '../src/server/seed';
-import {handlers} from '../src/server/msw/handlers';
-const server=setupServer(...handlers);
+import {server} from '../src/server/msw/test';
 beforeAll(()=>server.listen({onUnhandledRequest:'error'}));
 beforeEach(async()=>{await db.delete();await db.open();await seedDemoData();});
 afterAll(async()=>{server.close();await db.delete();});

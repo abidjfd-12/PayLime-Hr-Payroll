@@ -46,7 +46,7 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - `src/Styleguide.tsx` — hidden component showcase at `/styleguide`
 - `src/data.ts` — 40 Pakistani employee records, departments and sample requests
 - `src/styles.css` — design system and responsive styling
-- `src/server/` — MSW controllers, Dexie schema, repositories, auth service and demo seed
+- `src/server/` — MSW browser/test setup, middleware, services, repository interfaces/adapters, Dexie schema, job registry, auth and demo seed
 - `src/shared/` — backend-safe types, schemas, permissions and shared engines
 - `src/api/` — typed API client and TanStack Query client/hooks
 - `docs/` — schema, ERD, OpenAPI and architecture
