@@ -16,5 +16,14 @@ describe('Phase 3 payroll lifecycle',()=>{
  it('allows only Super Admin to unlock and reverses loan repayments and slips',async()=>{await seed();const run=await service.preview('2027-01',undefined,actor);await service.approveItem(String(run.id),'EMP-1',actor);await service.approve(String(run.id),actor);await service.lock(String(run.id),actor);await expect(service.unlock(String(run.id),'Reason long enough',actor)).rejects.toMatchObject({status:403});const unlocked=await service.unlock(String(run.id),'Correction to payroll period',admin);expect(unlocked.status).toBe('draft');expect(await db.tableFor('salary_slips').count()).toBe(0);expect(await db.tableFor('loan_installments').count()).toBe(0);expect((await db.tableFor('loans').get('LOAN-1'))?.outstanding).toBe(20000);});
  it('recalculates validated adjustments and keeps run totals synchronized',async()=>{await seed();const run=await service.preview('2027-02',undefined,actor),before=Number((run as any).totalGross),updated=await service.adjustments(String(run.id),'EMP-1',{bonus:1000},'Approved performance bonus',actor);expect(Number(updated.gross)).toBeGreaterThan(0);expect(Number((await db.tableFor('payroll_runs').get(String(run.id)))?.totalGross)).toBe(before+1000);await service.approveItem(String(run.id),'EMP-1',actor);await expect(service.adjustments(String(run.id),'EMP-1',{bonus:2000},'Another bonus',actor)).rejects.toMatchObject({status:409,code:'PAYROLL_READ_ONLY'});});
  it('rejects duplicate period previews without a matching idempotency key',async()=>{await seed();await service.preview('2027-01','key-1',actor);await expect(service.preview('2027-01','key-2',actor)).rejects.toMatchObject({status:409,code:'PAYROLL_PERIOD_EXISTS'});});
+ it('persists bank or cash payment methods only while the run is a draft',async()=>{
+  await seed();const run=await service.preview('2027-03','payment-method',actor);
+  const saved=await service.updatePaymentMethod(String(run.id),'EMP-1','Cash',actor);
+  expect(saved.paymentMethod).toBe('Cash');
+  expect((await db.tableFor('payroll_items').get(String(run.items[0].id)))?.paymentMethod).toBe('Cash');
+  await service.approveItem(String(run.id),'EMP-1',actor);
+  await expect(service.updatePaymentMethod(String(run.id),'EMP-1','Bank',actor)).rejects.toMatchObject({status:409,code:'PAYROLL_READ_ONLY'});
+  await expect(service.updatePaymentMethod(String(run.id),'EMP-1','Cheque',actor)).rejects.toMatchObject({status:422,code:'INVALID_PAYMENT_METHOD'});
+ });
  it('denies payroll access to managers',async()=>{await expect(service.list(manager)).rejects.toMatchObject({status:403,code:'FORBIDDEN'});});
 });
