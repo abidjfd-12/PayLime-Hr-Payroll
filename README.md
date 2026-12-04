@@ -33,6 +33,7 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - `src/Phase2.tsx` — attendance and leave
 - `src/Phase3.tsx` — payroll, salary slips, reports, employee portal and system settings
 - `src/components.tsx` — reusable UI primitives
+- `src/Styleguide.tsx` — hidden component showcase at `/styleguide`
 - `src/data.ts` — 40 Pakistani employee records, departments and sample requests
 - `src/styles.css` — design system and responsive styling
 - `src/main.tsx` — application entry point
@@ -56,6 +57,9 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - [x] Phase 1 — Foundation, shell, auth and mock data
 - [x] Phase 2 — Dashboard, people, attendance and leave
 - [x] Phase 3 — Payroll, records entry points, reports, portal, system and responsive polish
+
+## Build automation
+A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. A successful workflow run has not yet been independently confirmed.
 
 ## Prototype limitations
 - Role switcher changes navigation preview only; it is not authorization.
