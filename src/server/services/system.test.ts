@@ -34,6 +34,7 @@ describe('Phase 3 system and self-service workflows',()=>{
   await db.tableFor('employees').bulkAdd([row('EMP-3',{name:'Other',departmentId:'DEP-B'} )]);
   await service.createKpi({employeeId:'EMP-1',period:'2026-12',score:92,category:'Quality'},hr);
   await service.createKpi({employeeId:'EMP-3',period:'2026-12',score:75,category:'Teamwork'},hr);
+  await expect(service.createKpi({employeeId:'EMP-1',period:'2026-12',score:85,category:'Quality'},hr)).rejects.toMatchObject({status:409,code:'KPI_EXISTS'});
   expect((await service.kpis('2026-12',manager)).map(x=>x.employeeId)).toEqual(['EMP-1']);
   expect((await service.kpis('2026-12',employee)).map(x=>x.employeeId)).toEqual(['EMP-1']);
   await expect(service.createKpi({employeeId:'EMP-1',period:'2026-12',score:101},hr)).rejects.toMatchObject({status:422,code:'INVALID_SCORE'});
