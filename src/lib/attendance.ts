@@ -5,7 +5,7 @@ export function clockMinutes(value?:string):number|null{
   const match=String(value||'').trim().match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
   if(!match)return null;
   let hour=Number(match[1]);const minute=Number(match[2]);const meridiem=(match[3]||'').toUpperCase();
-  if(minute>59||hour> (meridiem?12:23)||hour<0)return null;
+  if(minute>59||hour>(meridiem?12:23)||hour<(meridiem?1:0))return null;
   if(meridiem==='AM')hour=hour%12;
   if(meridiem==='PM')hour=hour%12+12;
   return hour*60+minute;
