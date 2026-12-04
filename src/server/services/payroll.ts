@@ -50,7 +50,8 @@ export class PayrollService {
   for(const item of items)item.payrollRunId=runId;
   const result=await repository.createRun(run,items);return{...result.run,items:result.items};
  }
- async approveItem(id:string,employeeId:string,actor:Actor){canPayroll(actor);return repository.approveItem(id,employeeId,actor.userId);}\n async approve(id:string,actor:Actor){canPayroll(actor);const result=await repository.approveRun(id,actor.userId);return{...result,items:await repository.getItems(id)};}
+ async approveItem(id:string,employeeId:string,actor:Actor){canPayroll(actor);return repository.approveItem(id,employeeId,actor.userId);}
+ async approve(id:string,actor:Actor){canPayroll(actor);const result=await repository.approveRun(id,actor.userId);return{...result,items:await repository.getItems(id)};}
  async lock(id:string,actor:Actor){canPayroll(actor);const result=await repository.lockRun(id,actor.userId);return{...result,items:await repository.getItems(id)};}
  async unlock(id:string,reason:string,actor:Actor){if(actor.role!=='Super Admin')throw fail(403,'FORBIDDEN','Only Super Admin can unlock a payroll run');if(reason.trim().length<8)throw fail(422,'UNLOCK_REASON_REQUIRED','Unlock reason must contain at least 8 characters');return repository.unlockRun(id,actor.userId,reason.trim());}
  async adjustments(id:string,employeeId:string,input:Record<string,number>,reason:string,actor:Actor){canPayroll(actor);if(reason.trim().length<5)throw fail(422,'REASON_REQUIRED','Adjustment reason must contain at least 5 characters');return repository.updateAdjustments(id,employeeId,input,reason.trim(),actor.userId);}
