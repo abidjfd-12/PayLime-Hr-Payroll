@@ -1,0 +1,39 @@
+import 'fake-indexeddb/auto';
+import {beforeEach,describe,expect,it}from'vitest';
+import {db}from'../db/database';
+import {FinanceService}from'./finance';
+import type{Actor,BaseRecord}from'../../shared/types';
+const accountant:Actor={userId:'USR-ACC',name:'Accounts',role:'Accountant'};
+const employee:Actor={userId:'USR-EMP',name:'Employee',role:'Employee',employeeId:'EMP-1'};
+const row=(id:string,fields:Record<string,unknown>={}):BaseRecord=>({id,version:1,createdAt:'2026-01-01T00:00:00.000Z',updatedAt:'2026-01-01T00:00:00.000Z',createdBy:'test',updatedBy:'test',deletedAt:null,...fields});
+const service=new FinanceService();
+beforeEach(async()=>{await db.delete();await db.open();await db.tableFor('employees').add(row('EMP-1',{name:'Test Employee',salary:90000,status:'active',departmentId:'DEP-A'}));});
+describe('Phase 3 finance workflows',()=>{
+ it('creates PKR loans and advances with employee validation and role checks',async()=>{
+  const loan=await service.createLoan({employeeId:'EMP-1',principal:30000,installmentAmount:5000,type:'loan'},accountant);
+  const advance=await service.createLoan({employeeId:'EMP-1',principal:10000,installmentAmount:2500,type:'advance'},accountant);
+  expect(loan.outstanding).toBe(30000);expect(advance.type).toBe('advance');
+  await expect(service.createLoan({employeeId:'EMP-1',principal:1000,installmentAmount:2000},accountant)).rejects.toMatchObject({status:422,code:'VALIDATION_ERROR'});
+  await expect(service.createLoan({employeeId:'EMP-1',principal:1000,installmentAmount:100},employee)).rejects.toMatchObject({status:403,code:'FORBIDDEN'});
+ });
+ it('requires full clearance before final settlement approval and reconciles loan balances',async()=>{
+  await service.createLoan({employeeId:'EMP-1',principal:20000,installmentAmount:5000,type:'loan'},accountant);
+  const settlement=await service.calculateSettlement({employeeId:'EMP-1',pendingSalaryDays:10,leaveDays:3,noticeShortfallDays:1},accountant);
+  expect(settlement.netSettlement).toBeGreaterThan(0);
+  await expect(service.approveSettlement(String(settlement.id),accountant)).rejects.toMatchObject({status:409,code:'CLEARANCE_PENDING'});
+  const clearance=await service.clearance(String(settlement.id),accountant);
+  for(const item of clearance)await service.updateClearance(String(item.id),{status:'cleared',notes:'Checked and cleared'},accountant);
+  const approved=await service.approveSettlement(String(settlement.id),accountant);
+  expect(approved.status).toBe('approved');
+  expect((await db.tableFor('loans').get('LOAN-1'))?.outstanding).toBe(0);
+  expect(await db.tableFor('loan_installments').where('settlementId').equals(String(settlement.id)).count()).toBe(1);
+ });
+ it('scopes employee expense claims to the signed-in employee',async()=>{
+  const own=await service.createExpense({employeeId:'EMP-OTHER',amount:1500,category:'Travel'},employee);
+  expect(own.employeeId).toBe('EMP-1');
+  expect((await service.expenses(employee)).map(x=>x.id)).toContain(own.id);
+  await expect(service.reviewExpense(String(own.id),{status:'approved'},employee)).rejects.toMatchObject({status:403,code:'FORBIDDEN'});
+  const reviewed=await service.reviewExpense(String(own.id),{status:'approved'},accountant);
+  expect(reviewed.status).toBe('approved');
+ });
+});
