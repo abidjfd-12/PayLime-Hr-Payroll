@@ -17,7 +17,7 @@ describe('Phase 3 finance workflows',()=>{
   await expect(service.createLoan({employeeId:'EMP-1',principal:1000,installmentAmount:100},employee)).rejects.toMatchObject({status:403,code:'FORBIDDEN'});
  });
  it('requires full clearance before final settlement approval and reconciles loan balances',async()=>{
-  await service.createLoan({employeeId:'EMP-1',principal:20000,installmentAmount:5000,type:'loan'},accountant);
+  const loan=await service.createLoan({employeeId:'EMP-1',principal:20000,installmentAmount:5000,type:'loan'},accountant);
   const settlement=await service.calculateSettlement({employeeId:'EMP-1',pendingSalaryDays:10,leaveDays:3,noticeShortfallDays:1},accountant);
   expect(settlement.netSettlement).toBeGreaterThan(0);
   await expect(service.approveSettlement(String(settlement.id),accountant)).rejects.toMatchObject({status:409,code:'CLEARANCE_PENDING'});
@@ -25,7 +25,7 @@ describe('Phase 3 finance workflows',()=>{
   for(const item of clearance)await service.updateClearance(String(item.id),{status:'cleared',notes:'Checked and cleared'},accountant);
   const approved=await service.approveSettlement(String(settlement.id),accountant);
   expect(approved.status).toBe('approved');
-  expect((await db.tableFor('loans').get('LOAN-1'))?.outstanding).toBe(0);
+  expect((await db.tableFor('loans').get(String(loan.id)))?.outstanding).toBe(0);
   expect(await db.tableFor('loan_installments').where('settlementId').equals(String(settlement.id)).count()).toBe(1);
  });
  it('scopes employee expense claims to the signed-in employee',async()=>{
