@@ -36,7 +36,9 @@ export const phase3Api={
  reviewExpense:(id:string,body:unknown)=>api.post<any>('/expense_claims/'+encodeURIComponent(id)+'/review',body),
  backup:()=>api.get<any>('/system/export'),
  restore:(body:unknown)=>api.post<any>('/system/import',body),
- profileRequest:(body:unknown)=>api.post<any>('/profile_update_requests',body)
+ profileRequest:(body:unknown)=>api.post<any>('/profile_update_requests',body),
+ createEmployeeRecord:(body:unknown)=>api.post<any>('/employee_records',body),
+ resetDemoData:()=>api.post<any>('/system/reset-demo-data',{})
 };
 export function usePayrollRuns(enabled=true){return useQuery({...q(['payroll','runs']),queryFn:phase3Api.payrollRuns,enabled});}
 export function usePayrollRun(id:string){return useQuery({...q(['payroll','run',id]),queryFn:()=>phase3Api.payrollRun(id),enabled:!!id});}
