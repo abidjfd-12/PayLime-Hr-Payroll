@@ -63,8 +63,10 @@ export class SystemService{
   const employeeId=String(input.employeeId??''),employee=await repository.get('employees',employeeId),period=String(input.period??'');
   if(!employee)throw fail(404,'EMPLOYEE_NOT_FOUND','Employee not found');
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period))throw fail(422,'INVALID_PERIOD','KPI period must use YYYY-MM format');
-  const score=Number(input.score);if(!Number.isFinite(score)||score<0||score>100)throw fail(422,'INVALID_SCORE','KPI score must be between 0 and 100');
-  return repository.create('kpis',row('KPI-'+crypto.randomUUID(),{employeeId,period,score,category:String(input.category??'Overall'),notes:String(input.notes??''),reviewedBy:actor.userId}));
+  const score=Number(input.score),category=String(input.category??'Overall').trim();if(!Number.isInteger(score)||score<0||score>100)throw fail(422,'INVALID_SCORE','KPI score must be a whole number between 0 and 100');
+  if(!category||category.length>80)throw fail(422,'INVALID_CATEGORY','KPI category must contain 1 to 80 characters');
+  const duplicate=(await repository.list('kpis')).data.find(x=>x.employeeId===employeeId&&x.period===period&&x.category===category);if(duplicate)throw fail(409,'KPI_EXISTS','A KPI review already exists for this employee, period and category');
+  return repository.create('kpis',row('KPI-'+crypto.randomUUID(),{employeeId,period,score,category,notes:String(input.notes??''),reviewedBy:actor.userId}));
  }
  async recruitment(actor:Actor){admin(actor);return(await repository.list('recruitment_candidates')).data;}
  async createCandidate(input:any,actor:Actor){admin(actor);if(String(input.name??'').trim().length<2||(input.email&&!String(input.email).includes('@')))throw fail(422,'VALIDATION_ERROR','Candidate name and a valid optional email are required');const email=String(input.email??'').trim().toLowerCase(),existing=email?(await repository.list('recruitment_candidates')).data.find(r=>String(r.email).toLowerCase()===email):null;if(existing)throw fail(409,'DUPLICATE_CANDIDATE','A candidate with this email already exists');return repository.create('recruitment_candidates',row('CAND-'+crypto.randomUUID(),{name:String(input.name).trim(),email,phone:String(input.phone??''),appliedFor:String(input.appliedFor??''),stage:'applied'}));}
