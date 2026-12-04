@@ -65,7 +65,7 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 ## Phase checklist
 - [x] Prompt 1 — Existing UI, theme, routes, components and seed datasets retained.
 - [x] Prompt 2 Phase 1 — State, demo auth, guards, forms and shared engine (GitHub Actions production build passed).
-- [ ] Prompt 2 Phase 2 — People, departments, attendance and leave.
+- [x] Prompt 2 Phase 2 — Persisted People CRUD/import/export, department hierarchy/designations/org chart, attendance rules/check-in/manual entry/corrections, and leave policies/applications/approvals with linked balances and attendance.
 - [ ] Prompt 2 Phase 3 — Payroll, slips, records, reports, portal and system.
 
 ## Build automation
