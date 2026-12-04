@@ -19,6 +19,7 @@ All business tables carry `id text primary key`, `version integer not null defau
 | leave_types | name text, paid boolean, annual_allowance numeric | name unique |
 | leave_policies | leave_type_id text, accrual_rate numeric, carry_forward_limit numeric, max_consecutive_days integer | leave_type_id → leave_types |
 | leave_balances | employee_id text, leave_type_id text, opening numeric, accrued numeric, used numeric, adjusted numeric | employee/type FKs; unique(employee_id,leave_type_id) |
+| leave_balance_ledger | employee_id text, leave_type_id text, amount numeric, kind text, reference_id text | employee/type FKs; append-only balance changes |
 | leave_requests | employee_id text, leave_type_id text, start_date date, end_date date, days numeric, reason text, status text, reviewer_id text, comments text | FKs to employees, leave_types, users |
 | salary_structures | employee_id text, basic integer, house_rent integer, medical integer, transport integer, other_allowances integer, effective_from date | employee_id → employees |
 | salary_revisions | employee_id text, salary_structure_id text, effective_date date, reason text, change_payload jsonb | employee/structure FKs |

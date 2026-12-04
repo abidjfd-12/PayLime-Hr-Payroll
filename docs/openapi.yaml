@@ -187,3 +187,51 @@ paths:
     post: {responses: {'200': {description: Demo backup restored}}}
   /system/reset-demo-data:
     post: {responses: {'200': {description: Demo data reset and seeded}, '403': {description: Super Admin only}}}
+
+  /employees/import:
+    post:
+      responses: {'201': {description: Valid rows inserted atomically with per-row errors returned}, '422': {description: Invalid import payload}}
+  /employees/export:
+    get: {responses: {'200': {description: Filtered employee export}}}
+  /employees/{id}/exit:
+    post:
+      parameters: [{in: header, name: If-Match, required: true, schema: {type: integer}}]
+      responses: {'200': {description: Employee exit flow recorded}, '409': {description: Invalid status transition}}
+  /employees/{id}/documents:
+    post:
+      requestBody: {required: true, content: {multipart/form-data: {schema: {type: object, properties: {file: {type: string, format: binary}, kind: {type: string, enum: [photo, document]}}}}}}
+      responses: {'201': {description: File stored in IndexedDB and file URL returned}}
+  /files/{id}:
+    get: {responses: {'200': {description: Blob content; owner scope enforced}, '404': {description: File not found}}}
+  /departments/org-chart:
+    get: {responses: {'200': {description: Nested department tree}}}
+  /attendance/check-in:
+    post: {responses: {'201': {description: Check-in with shift validation and GPS payload}, '409': {description: Duplicate check-in}}}
+  /attendance/check-out:
+    post: {responses: {'200': {description: Check-out with half-day and overtime calculation}}}
+  /attendance/manual-entry:
+    post: {responses: {'201': {description: Manual attendance with mandatory reason}, '409': {description: Locked payroll period}}}
+  /attendance/corrections:
+    get: {responses: {'200': {description: Scoped correction requests}}}
+    post: {responses: {'201': {description: Correction request created}}}
+  /attendance/corrections/{id}/approve:
+    post: {responses: {'200': {description: Correction approved and applied atomically}}}
+  /attendance/corrections/{id}/reject:
+    post: {responses: {'200': {description: Correction rejected}}}
+  /attendance/jobs/absent-marker:
+    post: {responses: {'200': {description: Missing working-day attendance marked absent}}}
+  /leave_requests:
+    get: {responses: {'200': {description: Scoped leave requests}}}
+    post: {responses: {'201': {description: Leave request created}, '409': {description: Overlap conflict}, '422': {description: Insufficient balance}}}
+  /leave_requests/{id}/approve:
+    post: {responses: {'200': {description: Transactional approval updates attendance and balance ledger}, '409': {description: Locked payroll month or invalid state}}}
+  /leave_requests/{id}/reject:
+    post: {responses: {'200': {description: Leave request rejected}}}
+  /leave_requests/{id}/cancel:
+    post: {responses: {'200': {description: Cancellation restores balance and previous attendance}}}
+  /leave/balances:
+    get: {responses: {'200': {description: Derived leave balance ledger totals}}}
+  /leave/team-availability:
+    get: {responses: {'200': {description: Approved leave by employee and date range}}}
+  /leave/jobs/year-rollover:
+    post: {responses: {'200': {description: Accrual and carry-forward job}, '409': {description: Job already ran for this year}}}

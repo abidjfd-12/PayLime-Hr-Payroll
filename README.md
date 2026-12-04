@@ -159,3 +159,13 @@ This is not yet a completed Prompt 3 backend. Some auth endpoints and middleware
 - [ ] **Phase 3 — Payroll, finance, reports, system and UI migration.** Not started.
 
 Phase 1 verification: GitHub Actions run [#128](https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47281676443) passed `npm install`, `npm run build` and `npm test`. Auth regression tests cover valid/invalid login, 2FA challenge, password change and password reset. The current backend remains a browser mock; this does not make PayLime production-ready.
+
+## Prompt 3 — Phase 2 implementation (in progress)
+People, Attendance and Leave service modules now include:
+- Employee CRUD foundation, auto EMP identifiers, CNIC uniqueness, server validation, import row errors with atomic valid-row insertion, export, exit workflow and Blob-backed employee documents/photos.
+- Department CRUD, parent/child hierarchy, org-chart tree, head assignment validation and delete protection while employees or child departments remain.
+- Shift assignment seed, check-in/check-out, late/half-day/overtime calculations, GPS payloads, manual attendance reason, correction workflow, locked-month protection, monthly summary/heatmap and absent-marker job.
+- Leave policies, working-day calculation, overlap and balance validation, pending/approve/reject/cancel workflow, transactional attendance and balance updates, append-only balance ledger, team availability, encashment calculation and idempotent year-rollover accrual/carry-forward job.
+- Service, repository and MSW route layers; service regression tests for people, attendance, leave, department and file workflows.
+
+Remaining Phase 2 QA includes endpoint-level MSW tests, full shift/holiday CRUD validation, stricter department-level attendance query filtering, and deeper edge-case coverage. Phase 3 is not started.
