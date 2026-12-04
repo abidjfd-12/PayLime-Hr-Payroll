@@ -41,6 +41,6 @@ export function calculateSalary(input:SalaryInputs):SalaryBreakdown{
   const deductions=whole(absenceDeduction+halfDayDeduction+lateDeduction+unpaidLeaveDeduction+monthlyTax+nonNegative(input.eobi)+providentFund+nonNegative(input.loanInstallment)+nonNegative(input.advanceRecovery));
   return {...input,basicSalary,houseRent,medical,transport,otherAllowances,gross,proratedBasic,overtimePay,absenceDeduction,halfDayDeduction,lateDeduction,unpaidLeaveDeduction,tax:monthlyTax,providentFund,deductions,net:whole(gross-deductions),taxableAnnual,taxDetails};
 }
-export function defaultSalaryInputs(salary:number,settings:{taxSlabs:SalaryInputs['taxSlabs'];providentFundPercent:number},workingDays=22):SalaryInputs{
-  return {basicSalary:whole(salary*.7),houseRent:whole(salary*.14),medical:whole(salary*.06),transport:whole(salary*.06),otherAllowances:whole(salary*.04),overtimeHours:0,bonus:0,commission:0,absentDays:0,halfDays:0,lateMinutes:0,unpaidLeaveDays:0,payableDays:workingDays,workingDays,arrears:0,loanInstallment:0,advanceRecovery:0,eobi:370,providentFundPercent:settings.providentFundPercent,taxSlabs:settings.taxSlabs};
+export function defaultSalaryInputs(salary:number,settings:{taxSlabs:SalaryInputs['taxSlabs'];providentFundPercent:number;eobiAmount?:number},workingDays=22):SalaryInputs{
+  return {basicSalary:whole(salary*.7),houseRent:whole(salary*.14),medical:whole(salary*.06),transport:whole(salary*.06),otherAllowances:whole(salary*.04),overtimeHours:0,bonus:0,commission:0,absentDays:0,halfDays:0,lateMinutes:0,unpaidLeaveDays:0,payableDays:workingDays,workingDays,arrears:0,loanInstallment:0,advanceRecovery:0,eobi:nonNegative(settings.eobiAmount??370),providentFundPercent:settings.providentFundPercent,taxSlabs:settings.taxSlabs};
 }
