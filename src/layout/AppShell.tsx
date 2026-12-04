@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react';
 import {NavLink,Outlet,useNavigate,useLocation} from 'react-router-dom';
 import {Bell,Settings,ChevronDown,MoreHorizontal,Home,Users,CalendarCheck,CalendarDays,Wallet,ChartNoAxesCombined,Sun,Moon,LogOut,UserCircle,FileText,ShieldAlert} from 'lucide-react';
 import {Avatar} from '../components/ui';
+import {api,setSession} from '../api/client';
 import {authStore,settingsStore,notificationStore,hasPermission} from '../state';
 import type {DemoRole} from '../state';
 const links=[['Dashboard','/','dashboard'],['People','/people','people'],['Attendance','/attendance','attendance'],['Leave','/leave','leave'],['Payroll','/payroll','payroll'],['Reports','/reports','reports']] as const;
@@ -14,7 +15,7 @@ export function AppShell(){
  useEffect(()=>{window.localStorage.setItem('paylime-theme',light?'light':'dark');},[light]);
  useEffect(()=>{setRouteLoading(true);const id=window.setTimeout(()=>setRouteLoading(false),400);return()=>window.clearTimeout(id);},[location.pathname]);
  useEffect(()=>{const activity=()=>touch();const events=['pointerdown','keydown','mousemove','touchstart'];events.forEach(event=>window.addEventListener(event,activity,{passive:true}));return()=>events.forEach(event=>window.removeEventListener(event,activity));},[touch]);
- useEffect(()=>{const id=window.setInterval(()=>{if(!lastActivity)return;const idle=(Date.now()-lastActivity)/60000;if(idle>=timeout){logout();nav('/login',{replace:true});}else if(idle>=Math.max(1,timeout-1)){setWarning(true);}},15000);return()=>window.clearInterval(id);},[lastActivity,timeout,logout,nav]);
+ useEffect(()=>{const id=window.setInterval(()=>{if(!lastActivity)return;const idle=(Date.now()-lastActivity)/60000;if(idle>=timeout){void api.post('/auth/logout',{}).catch(()=>undefined).finally(()=>{setSession(null);logout();nav('/login',{replace:true});});}else if(idle>=Math.max(1,timeout-1)){setWarning(true);}},15000);return()=>window.clearInterval(id);},[lastActivity,timeout,logout,nav]);
  const mobile=role==='Employee'?[['Home','/'],['Attendance','/attendance'],['Leave','/leave'],['Slips','/slips'],['Profile','/profile']]:role==='Accountant'?[['Home','/'],['Payroll','/payroll'],['Reports','/reports'],['People','/people'],['More','/more']]:role==='Manager'?[['Home','/'],['People','/people'],['Attendance','/attendance'],['Leave','/leave'],['More','/more']]:[['Home','/'],['People','/people'],['Attendance','/attendance'],['Payroll','/payroll'],['More','/more']];
  const iconFor=(n:string)=>n==='Home'?<Home/>:n==='People'?<Users/>:n==='Attendance'?<CalendarCheck/>:n==='Leave'?<CalendarDays/>:n==='Payroll'?<Wallet/>:n==='Reports'?<ChartNoAxesCombined/>:n==='Slips'?<FileText/>:n==='Profile'?<UserCircle/>:<MoreHorizontal/>;
  const signOut=()=>{logout();nav('/login',{replace:true});};
