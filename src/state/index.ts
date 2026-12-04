@@ -12,16 +12,20 @@ export type AuditEntry = { id:string; user:string; role:DemoRole; action:string;
 export type NotificationEntry = { id:string; title:string; message:string; module:string; read:boolean; createdAt:string; recipientUserId?:string };
 const uid=(prefix='ID')=>`${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
 const now=()=>new Date().toISOString();
-const initialEmployees=employeeSeed.map((e,i)=>({...e,status:e.status==='On leave'?'On leave':e.status,employmentType:'Full-time',branch:'Islamabad HQ',deletedAt:null,joinedAt:'2024-03-15',probationEnd:i%4===0?'2027-03-15':null,bankDetails:{bank:'Habib Bank Limited',accountTitle:e.name,iban:'PK00HABB0000000000000000'}}));
-const initialDepartments=departmentSeed.map((d,i)=>({...d,id:'DEP-'+String(i+1).padStart(3,'0'),head:['Bilal Hussain','Sana Iqbal','Maryam Ali','Omar Farooq','Hamza Siddiqui'][i]||'',parentId:null,designations:[]}));
-const initialAttendance=attendanceRecords.map((r,i)=>({...r,id:'ATT-'+String(i+1).padStart(4,'0'),date:new Date().toISOString().slice(0,10)}));
-const initialLeave=leaveRequests.map(x=>({...x,createdAt:now()}));
+const backendIndex=(i:number)=>i===8?9:i===9?8:i;
+const backendEmployeeId=(i:number)=>'EMP-'+String(backendIndex(i)+1).padStart(4,'0');
+const departmentNumber=(i:number)=>i===0||i===8?2:i===9?3:i===10?4:(i%5)+2;
+const initialEmployees=employeeSeed.map((e,i)=>({...e,id:backendEmployeeId(i),employeeCode:backendEmployeeId(i),department:['Engineering','Human Resources','Finance','Marketing','Operations'][departmentNumber(i)-2]??e.department,departmentId:'DEP-'+String(departmentNumber(i)).padStart(3,'0'),status:e.status==='On leave'?'On leave':e.status,employmentType:'Full-time',branch:'Islamabad HQ',deletedAt:null,joinedAt:'2024-03-15',joinDate:'2024-03-15',probationEnd:i%4===0?'2027-03-15':null,bankDetails:{bank:'Habib Bank Limited',accountTitle:e.name,iban:'PK00HABB0000000000000000'}}));
+const departmentIds:Record<string,string>={Engineering:'DEP-002','Human Resources':'DEP-003',Finance:'DEP-004',Marketing:'DEP-005',Operations:'DEP-006'};
+const initialDepartments=departmentSeed.map((d,i)=>({...d,id:departmentIds[d.name]??'DEP-'+String(i+2).padStart(3,'0'),head:['Bilal Hussain','Sana Iqbal','Maryam Ali','Omar Farooq','Hamza Siddiqui'][i]||'',parentId:null,designations:[]}));
+const initialAttendance=attendanceRecords.map((r,i)=>({...r,employeeId:backendEmployeeId(i%40),id:'ATT-'+String(i+1).padStart(4,'0'),date:new Date().toISOString().slice(0,10)}));
+const initialLeave=leaveRequests.map(x=>{const index=Math.max(0,Number(String(x.employeeId).replace(/\\D/g,''))-1001);return{...x,employeeId:backendEmployeeId(index%40),createdAt:now()};});
 const initialUsers=[
  {id:'USR-0001',name:'Abid Ali',email:'admin@paylime.pk',password:'demo1234',role:'Super Admin' as DemoRole,employeeId:null,department:'Leadership',active:true},
- {id:'USR-0002',name:'Sana Iqbal',email:'hr@paylime.pk',password:'demo1234',role:'HR' as DemoRole,employeeId:'PL-1009',department:'Human Resources',active:true},
- {id:'USR-0003',name:'Bilal Hussain',email:'manager@paylime.pk',password:'demo1234',role:'Manager' as DemoRole,employeeId:'PL-1010',department:'Engineering',active:true},
- {id:'USR-0004',name:'Maryam Ali',email:'accounts@paylime.pk',password:'demo1234',role:'Accountant' as DemoRole,employeeId:'PL-1011',department:'Finance',active:true},
- {id:'USR-0005',name:'Ayesha Khan',email:'employee@paylime.pk',password:'demo1234',role:'Employee' as DemoRole,employeeId:'PL-1001',department:'Engineering',active:true}
+ {id:'USR-0002',name:'Sana Iqbal',email:'hr@paylime.pk',password:'demo1234',role:'HR' as DemoRole,employeeId:'EMP-0010',department:'Human Resources',active:true},
+ {id:'USR-0003',name:'Bilal Hussain',email:'manager@paylime.pk',password:'demo1234',role:'Manager' as DemoRole,employeeId:'EMP-0009',department:'Engineering',active:true},
+ {id:'USR-0004',name:'Maryam Ali',email:'accounts@paylime.pk',password:'demo1234',role:'Accountant' as DemoRole,employeeId:'EMP-0011',department:'Finance',active:true},
+ {id:'USR-0005',name:'Ayesha Khan',email:'employee@paylime.pk',password:'demo1234',role:'Employee' as DemoRole,employeeId:'EMP-0001',department:'Engineering',active:true}
 ];
 export type DemoUser=typeof initialUsers[number];
 export const rolePermissions:Record<DemoRole,Partial<Record<ModuleName,ActionName[]>>> = {
