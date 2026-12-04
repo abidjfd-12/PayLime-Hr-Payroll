@@ -1,6 +1,6 @@
 # PayLime — HR & Payroll Management System
 
-Pakistan-focused, responsive HR and payroll UI prototype using PKR. Prompt 1 established the existing interface and demo data. Prompt 2 Phase 1 added persisted client-side state, demo authentication, role permissions, validation and shared workflow utilities. Prompt 2 Phase 2 connects People, Departments, Attendance and Leave to persisted demo stores. Payroll and reporting screens remain demo workflows; no backend or production integrations are connected.
+Pakistan-focused, responsive HR and payroll UI prototype using PKR. Prompt 1 established the existing interface and demo data. Prompt 2 Phase 1 added persisted client-side state, demo authentication, role permissions, validation and shared workflow utilities. Prompt 2 Phase 2 connects People, Departments, Attendance and Leave to persisted demo stores. Prompt 2 Phase 3 now adds a persisted demo payroll calculation engine, approvals and locking, generated salary statements, computed reports, employee self-service, records and system operations. No backend or production integrations are connected.
 
 ## Stack
 - React + Vite + TypeScript
@@ -66,16 +66,25 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - [x] Prompt 1 — Existing UI, theme, routes, components and seed datasets retained.
 - [x] Prompt 2 Phase 1 — State, demo auth, guards, forms and shared engine (GitHub Actions production build passed).
 - [x] Prompt 2 Phase 2 — Persisted People CRUD/import/export, department hierarchy/designations/org chart, attendance rules/check-in/manual entry/corrections, and leave policies/applications/approvals with linked balances and attendance.
-- [ ] Prompt 2 Phase 3 — Payroll, slips, records, reports, portal and system.
+- [x] Prompt 2 Phase 3 — Payroll calculation/preview/approval/lock, loans and advances, final settlements, salary slips, employee records and expiry tracking, computed reports/exports, self-service portal, system settings, audit/login history, notifications and JSON backup.
 
 ## Build automation
-A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. Phase 1 build: run #28. Phase 2 build: run #50 for commit `e83eacb9bb9c278a712add25883e69b1c06aa83e` (npm install ✓, npm run build ✓). Phase 3 build: run #53 for commit `cc2306848942c7b64ee455bc34f086116cec5261` (npm install ✓, npm run build ✓).
+A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. Phase 1 build: run #28. Phase 2 build: run #50 for commit `e83eacb9bb9c278a712add25883e69b1c06aa83e` (npm install ✓, npm run build ✓). Phase 3 implementation and build verification are tracked in [pull request #4](https://github.com/abidjfd-12/PayLime-Hr-Payroll/pull/4).
 
 ## Phase gate
-Prompt 2 Phase 1 and Phase 2 are implemented. Prompt 2 Phase 3 remains pending. This remains a UI-only prototype; do not treat mock actions or sample payroll amounts as production processing.
+Prompt 2 Phase 1, Phase 2 and Phase 3 are implemented in the existing app. This remains a client-side demo prototype; localStorage and demo calculations are not production payroll processing, authentication or authorization.
 
-## Phase 3 interaction notes
-Payroll period selection, employee search/filtering, individual approval state, payroll stepper, local lock state, payslip employee/period selection, report filters and report selection, employee portal tabs, and settings dialogs are interactive local UI states. PDF/CSV/bank export/WhatsApp/print controls show prototype feedback only; no files, transfers or messages are generated or sent. Tax, salary and payroll figures are illustrative mock data, not validated Pakistan payroll calculations.
+## Phase 3 — payroll, records, reports and employee portal
+- Payroll is calculated from persisted employee salary data using a transparent PKR engine. Gross includes basic salary, house rent, medical, transport, other allowances, overtime, bonus, commission and arrears. Deductions itemise absence, late arrival, unpaid leave, progressive annual demo tax slabs, EOBI, provident fund, loan installments and advance recovery. Amounts are rounded to whole PKR.
+- Working days are derived from the selected calendar month, configured weekly off-days and saved holidays. The preview incorporates saved attendance absences/lateness, approved unpaid leave and active loan repayment schedules. Payable days can be adjusted for pro-rata salary.
+- A pay run follows Preview → Approve → Lock. Every employee must be approved before locking. Locked records are read-only in the payroll screen; locking posts scheduled loan installments to repayment histories.
+- Payroll register includes search, status tabs, employee master/detail, totals, payment method split and bank-transfer CSV / Excel register exports. Bank export is available only after lock.
+- Salary slips are generated from locked payroll records and include itemised earnings/deductions. Browser print supports PDF save/preview; CSV detail export, WhatsApp share-link and email compose actions are available. WhatsApp/email actions open the user's app; they do not send messages automatically.
+- Loans and advances include principal, installment, outstanding balance and repayment history. Final settlement calculates illustrative pro-rata salary, leave encashment and outstanding loan reconciliation, with a trackable exit clearance checklist.
+- Employee records support documents/certificates, issue/expiry dates, timeline entries and upcoming-expiry reminders. The employee portal shows the signed-in employee's locked salary, leave/attendance, personal documents, announcements and employment history.
+- Reports calculate payroll summary, attendance, leave, headcount, tax, loans/advances and overtime datasets from saved records. Excel exports create real .xlsx files; PDF uses browser print.
+- System tools include editable company/shift/tax/PF/EOBI settings, in-app notification preferences, audit log, login history, JSON workspace backup, employee workbook export, recruitment pipeline, asset assignment/return and expense claim approvals.
+- Zustand stores persist in browser localStorage. This phase intentionally does not add a server, real payment transfer, official tax advice/calculation, real authentication, email delivery or server-side GPS verification. Pakistan tax slabs are editable demo assumptions and must be reviewed by a qualified payroll/tax professional before any real-world use.
 
 ## Phase 2 interaction notes
 Employee create/edit, directory filters, leave application/approval, attendance correction review, check-in/out, shift rules and dashboard request approvals update persisted client-side Zustand stores. Employee check-in requests browser geolocation and saves latitude, longitude, accuracy and GPS status with the attendance record; if permission is denied, times out or geolocation is unavailable, attendance still records with the explicit status “Location unavailable”. Browser geolocation requires a secure context (HTTPS or localhost) and user permission. It is a demo signal only, not server-verified GPS, geofencing or anti-spoofing. Responsive layouts are implemented for desktop, tablet and mobile; no backend or production data service is connected.
@@ -90,8 +99,8 @@ Employee create/edit, directory filters, leave application/approval, attendance 
 ## Prototype limitations
 - Role switcher changes navigation preview only; it is not authorization.
 - Login and OTP are visual demonstrations, not real authentication.
-- Payroll values are sample data, not validated tax/payroll calculations.
-- PDF, Excel, bank transfer and WhatsApp actions are UI placeholders.
+- Payroll calculations use editable demo tax slabs and illustrative statutory assumptions; they are not certified Pakistan payroll/tax calculations.
+- Bank CSV/Excel exports are generated locally but do not initiate payments. PDF uses browser print; WhatsApp and email open share/compose links but do not send messages automatically.
 - Data is persisted in browser localStorage for this demo. No secrets or production credentials are included.
 - Attendance geolocation is captured client-side only when an employee checks in. It is not independently verified by a server.
 
