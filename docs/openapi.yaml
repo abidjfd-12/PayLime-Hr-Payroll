@@ -281,7 +281,8 @@ paths:
       - {in: path, name: id, required: true, schema: {type: string}}
       - {in: path, name: employeeId, required: true, schema: {type: string}}
     patch:
-      responses: {'200': {description: Payment method saved before approval}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Invalid}}
+      parameters: [{in: header, name: If-Match, required: true, schema: {type: integer}}]
+      responses: {'200': {description: Payment method saved before approval}, '400': {description: Missing If-Match}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Invalid}}
   /payroll/runs/{id}/items/{employeeId}/approve:
     parameters:
       - {in: path, name: id, required: true, schema: {type: string}}
