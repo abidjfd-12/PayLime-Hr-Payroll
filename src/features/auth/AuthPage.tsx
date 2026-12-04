@@ -6,6 +6,7 @@ import {useZodForm} from '../../hooks/useZodForm';
 import {z} from 'zod';
 import {FormError} from '../../components/shared';
 import {useToast} from '../../components/shared';
+import {api,setSession} from '../../api/client';
 const loginSchema=z.object({email:z.string().email('Enter a valid work email.'),password:z.string().min(6,'Password must contain at least 6 characters.')});
 type LoginValues=z.infer<typeof loginSchema>;
 const forgotSchema=z.object({email:z.string().email('Enter a valid work email.')});
@@ -15,7 +16,7 @@ export function AuthPage(){
  const nav=useNavigate();const login=authStore(s=>s.login),verifyOtp=authStore(s=>s.verifyOtp),pendingUser=authStore(s=>s.pendingUser),require2FA=authStore(s=>s.require2FA);const {show}=useToast();
  const form=useZodForm<LoginValues>(loginSchema,{email:'',password:''});
  const forgotForm=useZodForm<ForgotValues>(forgotSchema,{email:''});
- const submit=form.handleSubmit(values=>{const result=login(values.email,values.password);if(!result.ok){form.setError('root',{message:result.message});return;}if(result.requires2FA){setMode('otp');return;}show(result.message);nav('/');});
+ const submit=form.handleSubmit(async values=>{const result=login(values.email,values.password);if(!result.ok){form.setError('root',{message:result.message});return;}if(result.requires2FA){setMode('otp');return;}try{const response=await api.post<{data:{accessToken:string;refreshToken:string;user?:unknown}}>('/auth/login',{email:values.email,password:values.password});setSession(response.data);show('Signed in through the PayLime demo API.');nav('/');}catch(error){authStore.getState().logout();form.setError('root',{message:error instanceof Error?error.message:'Unable to sign in to the demo API.'});}});
  const verify=()=>{if(verifyOtp(otp)){show('Identity verified. Welcome to PayLime.');nav('/');}else setOtpError('Invalid code. Use the demo code 123456.');};
  return <div className="auth"><Card><div className="brand"><i>P</i><b>paylime</b></div><span className="demo-role">{mode==='otp'?pendingUser?.role||'Demo role':'Secure demo sign in'}</span><h1>{mode==='login'?'Welcome back':mode==='forgot'?'Reset password':mode==='sent'?'Check your inbox':'Verify your identity'}</h1><p>{mode==='login'?'Sign in with one of the seeded demo accounts.':mode==='forgot'?'Password recovery is simulated in this local demo.':mode==='sent'?'No email is sent; return to login to continue.':'Enter the six-digit demo verification code.'}</p>
  {mode==='login'&&<form onSubmit={submit} noValidate><label className="auth-label">Work email<input placeholder="you@company.com" type="email" autoComplete="username" {...form.register('email')}/></label><FormError message={form.formState.errors.email?.message}/><label className="auth-label">Password<input placeholder="Enter your password" type="password" autoComplete="current-password" {...form.register('password')}/></label><FormError message={form.formState.errors.password?.message}/><FormError message={form.formState.errors.root?.message}/><Button type="submit" disabled={form.formState.isSubmitting}>Continue</Button></form>}
