@@ -12,7 +12,7 @@ type PayRecord=Record<string,any> & {id:string;employeeId:string;period:string;g
 const money=(n:number)=>'PKR '+Math.round(Number(n)||0).toLocaleString('en-PK');
 const uid=(prefix:string)=>prefix+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
 const dateToday=()=>new Date().toISOString().slice(0,10);
-function lateByMinutes(checkIn:string,start:string,grace:number){const match=String(checkIn||'').match(/(\\d{1,2}):(\\d{2})\\s*(AM|PM)?/i);if(!match)return 0;let hour=Number(match[1])%12;if((match[3]||'').toUpperCase()==='PM')hour+=12;const actual=hour*60+Number(match[2]);const [sh,sm]=start.split(':').map(Number);return Math.max(0,actual-(sh*60+sm)-(Number(grace)||0));}
+function lateByMinutes(checkIn:string,start:string,grace:number){const match=String(checkIn||'').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);if(!match)return 0;let hour=Number(match[1])%12;if((match[3]||'').toUpperCase()==='PM')hour+=12;const actual=hour*60+Number(match[2]);const [sh,sm]=start.split(':').map(Number);return Math.max(0,actual-(sh*60+sm)-(Number(grace)||0));}
 function ActionNotice({message}:{message:string}){return <small className="action-notice" role="status">{message}</small>}
 function downloadJson(value:unknown,name:string){const blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
 function monthOptions(){return Array.from({length:12},(_,i)=>{const d=new Date();d.setMonth(d.getMonth()-i,1);return d.toLocaleDateString('en-US',{month:'long',year:'numeric'});});}
