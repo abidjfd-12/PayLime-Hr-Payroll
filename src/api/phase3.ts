@@ -61,6 +61,7 @@ export function useSystemAudit(enabled=true){return useQuery({...q(['system','au
 export function useLoginHistory(enabled=true){return useQuery({...q(['system','login-history']),queryFn:phase3Api.loginHistory,enabled});}
 export function useSessions(enabled=true){return useQuery({...q(['system','sessions']),queryFn:phase3Api.sessions,enabled});}
 export function useAnnouncements(enabled=true){return useQuery({...q(['system','announcements']),queryFn:phase3Api.announcements,enabled});}
+export function useKpis(period?:string,enabled=true){return useQuery({...q(['system','kpis',period]),queryFn:()=>phase3Api.kpis(period),enabled});}
 export function useProfileRequests(enabled=true){return useQuery({...q(['system','profile-requests']),queryFn:phase3Api.profileRequests,enabled});}
 export function useRecruitment(enabled=true){return useQuery({...q(['system','recruitment']),queryFn:phase3Api.recruitment,enabled});}
 export function useAssets(enabled=true){return useQuery({...q(['system','assets']),queryFn:phase3Api.assets,enabled});}
