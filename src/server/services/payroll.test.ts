@@ -18,12 +18,12 @@ describe('Phase 3 payroll lifecycle',()=>{
  it('rejects duplicate period previews without a matching idempotency key',async()=>{await seed();await service.preview('2027-01','key-1',actor);await expect(service.preview('2027-01','key-2',actor)).rejects.toMatchObject({status:409,code:'PAYROLL_PERIOD_EXISTS'});});
  it('persists bank or cash payment methods only while the run is a draft',async()=>{
   await seed();const run=await service.preview('2027-03','payment-method',actor);
-  const saved=await service.updatePaymentMethod(String(run.id),'EMP-1','Cash',actor);
+  const saved=await service.updatePaymentMethod(String(run.id),'EMP-1','Cash',1,actor);
   expect(saved.paymentMethod).toBe('Cash');
   expect((await db.tableFor('payroll_items').get(String(run.items[0].id)))?.paymentMethod).toBe('Cash');
   await service.approveItem(String(run.id),'EMP-1',actor);
-  await expect(service.updatePaymentMethod(String(run.id),'EMP-1','Bank',actor)).rejects.toMatchObject({status:409,code:'PAYROLL_READ_ONLY'});
-  await expect(service.updatePaymentMethod(String(run.id),'EMP-1','Cheque',actor)).rejects.toMatchObject({status:422,code:'INVALID_PAYMENT_METHOD'});
+  await expect(service.updatePaymentMethod(String(run.id),'EMP-1','Bank',2,actor)).rejects.toMatchObject({status:409,code:'PAYROLL_READ_ONLY'});
+  await expect(service.updatePaymentMethod(String(run.id),'EMP-1','Cheque',2,actor)).rejects.toMatchObject({status:422,code:'INVALID_PAYMENT_METHOD'});
  });
  it('denies payroll access to managers',async()=>{await expect(service.list(manager)).rejects.toMatchObject({status:403,code:'FORBIDDEN'});});
 });
