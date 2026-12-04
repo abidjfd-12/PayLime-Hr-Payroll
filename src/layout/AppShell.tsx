@@ -8,7 +8,7 @@ const links=[['Dashboard','/','dashboard'],['People','/people','people'],['Atten
 const roles:DemoRole[]=['Super Admin','HR','Manager','Accountant','Employee'];
 export function AppShell(){
  const role=authStore(s=>s.role),user=authStore(s=>s.user),switchRole=authStore(s=>s.switchRole),logout=authStore(s=>s.logout),touch=authStore(s=>s.touch),lastActivity=authStore(s=>s.lastActivityAt),require2FA=authStore(s=>s.require2FA),setRequire2FA=authStore(s=>s.setRequire2FA);
- const timeout=settingsStore(s=>s.settings.sessionTimeoutMinutes);const unread=notificationStore(s=>s.items.filter(n=>!n.read).length);
+ const timeout=settingsStore(s=>s.settings.sessionTimeoutMinutes);const unread=notificationStore(s=>s.items.filter(n=>!n.read&&(!n.recipientUserId||n.recipientUserId===user?.id)).length);
  const [overflowOpen,setOverflowOpen]=useState(false),[userOpen,setUserOpen]=useState(false),[light,setLight]=useState(()=>typeof window!=='undefined'&&window.localStorage.getItem('paylime-theme')==='light'),[warning,setWarning]=useState(false);
  const nav=useNavigate(),location=useLocation();const [routeLoading,setRouteLoading]=useState(true);
  useEffect(()=>{window.localStorage.setItem('paylime-theme',light?'light':'dark');},[light]);

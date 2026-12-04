@@ -9,7 +9,7 @@ export type DemoRole = 'Super Admin' | 'HR' | 'Manager' | 'Accountant' | 'Employ
 export type ModuleName = 'dashboard'|'people'|'departments'|'attendance'|'leave'|'payroll'|'slips'|'reports'|'settings'|'audit'|'notifications'|'recruitment'|'records';
 export type ActionName = 'view'|'create'|'edit'|'delete'|'approve';
 export type AuditEntry = { id:string; user:string; role:DemoRole; action:string; module:string; record:string; before?:unknown; after?:unknown; timestamp:string };
-export type NotificationEntry = { id:string; title:string; message:string; module:string; read:boolean; createdAt:string };
+export type NotificationEntry = { id:string; title:string; message:string; module:string; read:boolean; createdAt:string; recipientUserId?:string };
 const uid=(prefix='ID')=>`${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
 const now=()=>new Date().toISOString();
 const initialEmployees=employeeSeed.map((e,i)=>({...e,status:e.status==='On leave'?'On leave':e.status,employmentType:'Full-time',branch:'Islamabad HQ',deletedAt:null,joinedAt:'2024-03-15',probationEnd:i%4===0?'2027-03-15':null,bankDetails:{bank:'Habib Bank Limited',accountTitle:e.name,iban:'PK00HABB0000000000000000'}}));
@@ -33,7 +33,7 @@ export const rolePermissions:Record<DemoRole,Partial<Record<ModuleName,ActionNam
 };
 export function hasPermission(role:DemoRole,module:ModuleName,action:ActionName='view'){return !!rolePermissions[role]?.[module]?.includes(action);}
 export function currentActor(){const a=authStore.getState();return {user:a.user?.name||'Demo user',role:a.role};}
-function notify(title:string,message:string,module:string){notificationStore.getState().add({id:uid('NTF'),title,message,module,read:false,createdAt:now()});}
+function notify(title:string,message:string,module:string){notificationStore.getState().add({id:uid('NTF'),title,message,module,read:false,createdAt:now(),recipientUserId:authStore.getState().user?.id});}
 export function recordActivity(action:string,module:string,record:string,before?:unknown,after?:unknown){
  const actor=currentActor();auditStore.getState().append({id:uid('AUD'),user:actor.user,role:actor.role,action,module,record,before,after,timestamp:now()});
  const verb:Record<string,string>={create:'created',update:'updated',delete:'deleted',approve:'approved',reject:'rejected'};
@@ -52,7 +52,7 @@ export const payrollStore=collection<any>('payroll',[],'payroll');
 export const loanStore=collection<any>('loans',[],'loans');
 export const recordsStore=collection<any>('records',announcements.map((a,i)=>({id:'ANN-'+i,...a,type:'announcement'})),'records');
 export const auditStore=create<{items:AuditEntry[];append:(entry:AuditEntry)=>void;clear:()=>void}>()(persist((set)=>({items:[],append(entry){set(s=>({items:[entry,...s.items].slice(0,500)}));},clear(){set({items:[]});}}),persistOptions('audit')));
-export const notificationStore=create<{items:NotificationEntry[];add:(item:NotificationEntry)=>void;markRead:(id:string)=>void;markAllRead:()=>void;unreadCount:()=>number}>()(persist((set,get)=>({items:[],add(item){set(s=>({items:[item,...s.items]}));},markRead(id){set(s=>({items:s.items.map(n=>n.id===id?{...n,read:true}:n)}));},markAllRead(){set(s=>({items:s.items.map(n=>({...n,read:true}))}));},unreadCount(){return get().items.filter(n=>!n.read).length;}}),persistOptions('notifications')));
+export const notificationStore=create<{items:NotificationEntry[];add:(item:NotificationEntry)=>void;markRead:(id:string)=>void;markAllRead:(userId?:string)=>void;unreadCount:()=>number}>()(persist((set,get)=>({items:[],add(item){set(s=>({items:[item,...s.items]}));},markRead(id){set(s=>({items:s.items.map(n=>n.id===id?{...n,read:true}:n)}));},markAllRead(userId){set(s=>({items:s.items.map(n=>!userId||!n.recipientUserId||n.recipientUserId===userId?{...n,read:true}:n)}));},unreadCount(){return get().items.filter(n=>!n.read).length;}}),persistOptions('notifications')));
 type Settings={company:{name:string;address:string;email:string};sessionTimeoutMinutes:number;warningSeconds:number;weeklyOffDays:number[];shift:{start:string;end:string;graceMinutes:number;halfDayHours:number};holidays:string[];leavePolicies:typeof leaveTypes;taxSlabs:{from:number;to:number|null;rate:number;label:string}[];eobiEnabled:boolean;providentFundPercent:number;currency:'PKR'};
 const defaultSettings:Settings={company:{name:'PayLime Technologies',address:'Islamabad, Pakistan',email:'hr@paylime.pk'},sessionTimeoutMinutes:30,warningSeconds:60,weeklyOffDays:[0,6],shift:{start:'09:00',end:'18:00',graceMinutes:10,halfDayHours:4},holidays:[],leavePolicies:leaveTypes,taxSlabs:[{from:0,to:600000,rate:0,label:'Demo slab 1'},{from:600001,to:1200000,rate:2.5,label:'Demo slab 2'},{from:1200001,to:null,rate:5,label:'Demo slab 3'}],eobiEnabled:true,providentFundPercent:5,currency:'PKR'};
 export const settingsStore=create<{settings:Settings;update:(patch:Partial<Settings>)=>void;reset:()=>void}>()(persist((set)=>({settings:defaultSettings,update(patch){set(s=>({settings:{...s.settings,...patch}}));recordActivity('update','settings','Workspace settings',undefined,patch);},reset(){set({settings:defaultSettings});recordActivity('update','settings','Workspace settings reset');}}),persistOptions('settings')));
