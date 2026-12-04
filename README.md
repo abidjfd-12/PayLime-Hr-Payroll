@@ -1,6 +1,6 @@
 # PayLime — HR & Payroll Management System
 
-Pakistan-focused, responsive HR and payroll UI prototype using PKR. This is the UI-only Prompt 1 implementation. All screens use static mock data; no backend, authentication provider, persistence, real payroll calculation, GPS, PDF generation, or external messaging is connected.
+Pakistan-focused, responsive HR and payroll UI prototype using PKR. This is the UI-only Prompt 1 + Prompt 2 implementation. Phase 2 adds dashboard analytics, employee directory management, department/role views, attendance and leave workflows. All data remains static mock data; no backend or production integrations are connected. All screens use static mock data; no backend, authentication provider, persistence, real payroll calculation, GPS, PDF generation, or external messaging is connected.
 
 ## Stack
 - React + Vite + TypeScript
@@ -30,7 +30,11 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 
 ## Folder map
 - `src/App.tsx` — routes, app shell, dashboard, people and demo auth
-- `src/Phase2.tsx` — attendance and leave
+- `src/Phase2.tsx` — attendance and leave screens
+- `src/features/dashboard/Dashboard.tsx` — HR and employee dashboards with charts and request review
+- `src/features/people/PeoplePage.tsx` — searchable employee directory, employee forms and detail tabs
+- `src/features/people/DepartmentsPage.tsx` — department cards, org chart and role overview
+- `src/data/attendance.ts`, `src/data/leave.ts`, `src/data/roles.ts`, `src/data/announcements.ts` — module mock datasets
 - `src/Phase3.tsx` — payroll, salary slips, reports, employee portal and system settings
 - `src/components/ui/index.tsx` — reusable UI primitives (compatibility export remains in `src/components.tsx`)
 - `src/layout/AppShell.tsx` — responsive desktop/mobile app shell
@@ -59,14 +63,14 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 
 ## Phase checklist
 - [x] Phase 1 — Foundation, shell, auth UI, design tokens, reusable components, role navigation and mock data (production build verified)
-- [ ] Phase 2 — Existing screens remain unapproved; awaiting explicit user authorization before any Phase 2 work
+- [ ] Phase 2 — Dashboard, people, attendance and leave (implementation in progress; final build and QA pending)
 - [ ] Phase 3 — Existing screens remain unapproved; awaiting explicit user authorization before any Phase 3 work
 
 ## Build automation
 A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. GitHub Actions runs `npm install` and `npm run build` on pushes and pull requests to `main`. Verified successful production build: run #28 for commit `5e1390446ec69c814535ab4058c51923a01d6f0b`.
 
 ## Phase gate
-Phase 1 is complete. The repository contains earlier Phase 2 and Phase 3 UI work, but those phases are not approved. No additional Phase 2 or Phase 3 implementation should begin until the user explicitly authorizes it.
+Phase 1 is complete. Phase 2 is now authorized and in progress. Phase 3 remains unapproved and must not begin until the user explicitly authorizes it.
 
 ## Prototype limitations
 - Role switcher changes navigation preview only; it is not authorization.
