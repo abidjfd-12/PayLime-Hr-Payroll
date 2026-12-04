@@ -143,22 +143,22 @@ Role switching is a demo preview feature and swaps to that role's seeded demo id
 The existing UI and Prompt 2 client workflows are retained. A browser-only backend foundation has been added on the existing main branch:
 - MSW v2 browser worker bootstrap and REST request handlers under `/api/v1`.
 - Dexie IndexedDB schema with versioned stores for the full HR/payroll table catalogue.
-- Shared TypeScript types, Zod schemas, role permission matrix, leave day-count engine and re-exports of the existing payroll/attendance engines.
-- Repository interfaces and Dexie CRUD adapter with pagination, filtering, soft-delete metadata and optimistic version checks.
-- Fake JWT access/refresh token primitives, password hashing helper, login rate limiting and demo latency simulation.
+- Shared TypeScript types, Zod schemas, role permission matrix, and framework-free payroll, attendance and leave engines under `src/shared` (legacy `src/lib` imports remain compatible).
+- Repository interfaces and Dexie CRUD adapter with pagination, filtering, soft-delete metadata, optimistic version checks, and an auth repository interface.
+- Purpose-separated fake JWT access/refresh/2FA challenge tokens, revocable IndexedDB sessions, password hashing, login history, login rate limiting, configurable latency and failure injection.
 - Seed generator for 45 Pakistani employee names, eight departments, five demo roles and login identities.
 - TanStack Query client, typed API client, MSW startup and a hidden `/api-docs` page.
-- Schema, ERD, architecture and OpenAPI starter documentation under `docs/`.
+- Schema, ERD, architecture and OpenAPI documentation under `docs/`, including the persistent demo session table.
 
-This is not yet a completed Prompt 3 backend. Some auth endpoints and middleware remain demo-level placeholders; resource handlers still need to be fully refactored to the strict service/repository chain; the complete attendance/leave/payroll endpoints and UI migration are still outstanding. Do not use the mock auth or IndexedDB as a production security boundary.
+This is not yet a completed Prompt 3 backend. This remains a browser-only mock server, not a production security boundary. The API middleware chain is reusable and ordered; the phase-specific services and UI migration are tracked separately.
 
 
 ## Prompt 3 — phase completion gate
-- [x] **Phase 1 — Architecture, database, auth and security.** Shared types/schemas/permissions, Dexie versioned schema for the 41 HR/payroll tables, repository interfaces and Dexie adapter, auth repository/service, fake JWT/password hashing, login/refresh/logout/me/2FA/password reset/change/session/history routes, rate limiting, latency/failure injection, row-level RBAC, optimistic concurrency, soft deletion, mutation audit/notifications, demo reset endpoint, deterministic 45-employee Pakistani seed, hidden OpenAPI viewer and Postgres-ready schema/ERD.
-- [ ] **Phase 2 — People, attendance and leave services.** Not approved or complete yet.
-- [ ] **Phase 3 — Payroll, finance, reports, system and UI migration.** Not started.
+- [x] **Phase 1 — Architecture, database, auth and security.** Versioned Dexie schema for all HR/payroll entities plus revocable sessions; shared TypeScript types, Zod schemas, permission matrix and framework-free payroll/attendance/leave engines; repository interfaces and Dexie adapters; auth service/repository; distinct access, refresh and 2FA challenge tokens; password hashing; login history; refresh/logout/session revocation; rate limiting; latency/failure controls; reusable ordered middleware pipeline; row-scope authorization; optimistic concurrency; soft deletion; audit/notification writer; deterministic 45-employee Pakistani seed; OpenAPI viewer; Postgres-ready schema and ERD.
+- [ ] **Phase 2 — People, attendance and leave services.** Implementation exists but remains in progress and is not approved.
+- [ ] **Phase 3 — Payroll, finance, reports, system and UI migration.** Not approved.
 
-Phase 1 verification: GitHub Actions run [#128](https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47281676443) passed `npm install`, `npm run build` and `npm test`. Auth regression tests cover valid/invalid login, 2FA challenge, password change and password reset. The current backend remains a browser mock; this does not make PayLime production-ready.
+Phase 1 verification is being rerun on the current `main` commit. Tests now cover token-purpose separation, revocable sessions, auth flows, seed cardinality/permission rows, Dexie pagination/version conflicts/soft deletion and middleware order. This remains a browser mock backend and is not production authentication or authorization.
 
 ## Prompt 3 — Phase 2 implementation (in progress)
 People, Attendance and Leave service modules now include:

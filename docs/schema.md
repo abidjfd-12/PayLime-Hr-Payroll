@@ -4,6 +4,7 @@ All business tables carry `id text primary key`, `version integer not null defau
 | Table | Domain columns and SQL types | Relations / constraints |
 |---|---|---|
 | users | name text, email citext, password_hash text, role_id text, employee_id text, department_id text, active boolean, two_factor_enabled boolean | email unique; role_id → roles; employee_id → employees |
+| sessions | user_id text, expires_at timestamptz, revoked_at timestamptz | user_id → users; active session index(user_id,expires_at) |
 | roles | name text, description text | name unique |
 | role_permissions | role_id text, module text, action text | role_id → roles; unique(role_id,module,action) |
 | employees | employee_code text, name text, email citext, phone text, cnic char(15), department_id text, designation_id text, manager_id text, status text, join_date date, exit_date date | employee_code and cnic unique; department/designation/manager FKs |
@@ -48,7 +49,7 @@ All business tables carry `id text primary key`, `version integer not null defau
 ## Entity relationship diagram
 ```mermaid
 erDiagram
- users }o--|| roles : role_id
+ users }o--|| roles : role_id\n users ||--o{ sessions : user_id
  roles ||--o{ role_permissions : role_id
  users }o--o| employees : employee_id
  departments ||--o{ employees : department_id
