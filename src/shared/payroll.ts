@@ -1,0 +1,1 @@
+export type{SalaryInputs,SalaryBreakdown}from'../lib/payroll';export{calculateSalary,defaultSalaryInputs,progressiveAnnualTax}from'../lib/payroll';

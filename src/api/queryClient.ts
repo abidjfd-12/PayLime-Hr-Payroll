@@ -1,0 +1,1 @@
+import{QueryClient}from'@tanstack/react-query';export const queryClient=new QueryClient({defaultOptions:{queries:{staleTime:30000,retry:(n,e)=>n<2&&(!(e instanceof Error)||!('status'in e)||Number((e as{status:number}).status)>=500),refetchOnWindowFocus:false},mutations:{retry:0}}});

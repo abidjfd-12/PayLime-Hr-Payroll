@@ -1,0 +1,14 @@
+openapi: 3.1.0
+info: {title: PayLime Demo API, version: 1.0.0}
+servers: [{url: /api/v1}]
+components:
+  securitySchemes: {bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}}
+  schemas:
+    Error: {type: object, required: [error], properties: {error: {type: object, required: [code,message,requestId], properties: {code: {type: string}, message: {type: string}, fields: {type: object}, requestId: {type: string}}}}}
+security: [{bearerAuth: []}]
+paths:
+  /auth/login: {post: {security: [], responses: {'200': {description: Tokens}, '401': {description: Invalid credentials}, '422': {description: Validation error}, '429': {description: Rate limited}}}}
+  /auth/refresh: {post: {security: [], responses: {'200': {description: Refreshed access token}, '401': {description: Invalid refresh token}}}}
+  /auth/me: {get: {responses: {'200': {description: Current user}, '401': {description: Unauthorized}}}}
+  /employees: {get: {responses: {'200': {description: Paginated employee list}}}, post: {responses: {'201': {description: Created}, '409': {description: Conflict}, '422': {description: Invalid fields}}}}
+  /employees/{id}: {get: {responses: {'200': {description: Employee}, '404': {description: Not found}}}, patch: {parameters: [{in: header, name: If-Match, required: true, schema: {type: integer}}], responses: {'200': {description: Updated}, '409': {description: Version conflict}}}, delete: {responses: {'200': {description: Soft deleted}}}}

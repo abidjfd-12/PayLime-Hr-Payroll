@@ -1,0 +1,1 @@
+import{verifyAccessToken}from'../security/jwt';import type{Actor}from'../../shared/types';export async function requireActor(r:Request):Promise<Actor>{const t=r.headers.get('authorization')?.replace(/^Bearer\s+/i,'');const a=t?await verifyAccessToken(t):null;if(!a)throw Object.assign(Error('Authentication required'),{status:401,code:'UNAUTHORIZED'});return a;}
