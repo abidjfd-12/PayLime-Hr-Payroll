@@ -15,7 +15,7 @@ describe('Phase 3 system and self-service workflows',()=>{
   const own=await service.createEmployeeRecord({employeeId:'EMP-1',title:'CNIC copy',category:'Identity',issueDate:'2026-01-01',recordType:'document'},employee);
   expect(own.employeeId).toBe('EMP-1');
   expect((await service.employeeRecords(employee)).map(r=>r.id)).toEqual([own.id]);
-  await expect(service.createEmployeeRecord({employeeId:'EMP-2',type:'contract'},employee)).rejects.toMatchObject({status:403,code:'FORBIDDEN'});
+  await expect(service.createEmployeeRecord({employeeId:'EMP-2',type:'contract'},employee)).rejects.toMatchObject({status:403,code:'ROW_SCOPE_DENIED'});
  });
  it('scopes manager records to their department and allows HR records',async()=>{
   await db.tableFor('employee_records').bulkAdd([row('ER-1',{employeeId:'EMP-1',type:'contract'}),row('ER-2',{employeeId:'EMP-2',type:'contract'})]);
