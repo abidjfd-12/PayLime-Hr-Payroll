@@ -2,7 +2,8 @@ import { http, HttpResponse } from 'msw';
 import { db } from '../db/database';
 import { requireActor } from '../middleware/auth';
 import { requestId, simulateLatency, checkLoginRateLimit } from '../middleware/pipeline';
-import { createDemoToken, verifyAccessToken, hashDemoPassword } from '../security/jwt';
+import { createDemoToken, verifyAccessToken } from '../security/jwt';
+import { authenticate, changePassword, createPasswordReset, resetPassword } from '../services/auth';
 import { loginSchema } from '../../shared/schemas';
 import { can } from '../../shared/permissions';
 import type { ModuleName } from '../../shared/types';
@@ -20,12 +21,7 @@ export const handlers = [
       if(!checkLoginRateLimit('demo-login')) return HttpResponse.json({error:{code:'RATE_LIMITED',message:'Too many login attempts. Try again in 60 seconds.',requestId:id}},{status:429});
       const parsed=loginSchema.safeParse(await request.json());
       if(!parsed.success) return HttpResponse.json({error:{code:'VALIDATION_ERROR',message:'Check the submitted fields',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message])),requestId:id}},{status:422});
-      const user=await db.users.where('email').equals(parsed.data.email.toLowerCase()).first();
-      if(!user || user.passwordHash!==await hashDemoPassword(parsed.data.password) || !user.active) throw Object.assign(Error('Email or password is incorrect'),{status:401,code:'INVALID_CREDENTIALS'});
-      const actor={userId:user.id,name:String(user.name),role:user.role as any,employeeId:user.employeeId as string|null,departmentId:user.departmentId as string|null};
-      const now=new Date().toISOString();
-      await db.login_history.add({id:crypto.randomUUID(),version:1,createdAt:now,updatedAt:now,createdBy:user.id,updatedBy:user.id,deletedAt:null,userId:user.id,at:now,result:'success'});
-      return ok({accessToken:createDemoToken(actor),refreshToken:createDemoToken(actor,10080),expiresIn:1800,user:{id:user.id,name:user.name,email:user.email,role:user.role,employeeId:user.employeeId}});
+      return ok(await authenticate(parsed.data.email,parsed.data.password));
     } catch(e) { return error(e,id); }
   }),
   http.post('/api/v1/auth/refresh', async ({request}) => {
@@ -37,10 +33,10 @@ export const handlers = [
   http.get('/api/v1/auth/me', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);const user=await db.users.get(actor.userId);if(!user)throw Object.assign(Error('User not found'),{status:404});return ok({id:user.id,name:user.name,email:user.email,role:user.role,employeeId:user.employeeId});}catch(e){return error(e,id);}}),
   http.get('/api/v1/auth/sessions', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok([{id:'current',userId:actor.userId,current:true}]);}catch(e){return error(e,id);}}),
   http.get('/api/v1/auth/login-history', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(await db.login_history.where('userId').equals(actor.userId).toArray());}catch(e){return error(e,id);}}),
-  http.post('/api/v1/auth/2fa/verify', async ({request}) => {const id=requestId();try{const body=await request.json() as {otp?:string;email?:string};if(body.otp!=='123456')throw Object.assign(Error('Invalid verification code'),{status:422,code:'INVALID_OTP'});const user=await db.users.where('email').equals(String(body.email??'').toLowerCase()).first();if(!user)throw Object.assign(Error('User not found'),{status:404});const actor={userId:user.id,name:String(user.name),role:user.role as any,employeeId:user.employeeId as string|null,departmentId:user.departmentId as string|null};return ok({accessToken:createDemoToken(actor),refreshToken:createDemoToken(actor,10080),expiresIn:1800});}catch(e){return error(e,id);}}),
-  http.post('/api/v1/auth/forgot-password', async ({request}) => {const body=await request.json() as {email?:string};const user=await db.users.where('email').equals(String(body.email??'').toLowerCase()).first();return ok({message:'Demo reset token generated if the account exists.',demoResetToken:user?crypto.randomUUID():null});}),
-  http.post('/api/v1/auth/reset-password', async ({request}) => {const id=requestId();try{const body=await request.json() as {token?:string;password?:string};if(!body.token||!body.password||body.password.length<8)throw Object.assign(Error('A reset token and password of at least 8 characters are required'),{status:422});return ok({accepted:true,note:'Token delivery is simulated in this browser demo.'});}catch(e){return error(e,id);}}),
-  http.post('/api/v1/auth/change-password', async ({request}) => {const id=requestId();try{await requireActor(request);return ok({accepted:true});}catch(e){return error(e,id);}}),
+  http.post('/api/v1/auth/2fa/verify', async ({request}) => {const id=requestId();try{const body=await request.json() as {otp?:string;challengeToken?:string};if(body.otp!=='123456')throw Object.assign(Error('Invalid verification code'),{status:422,code:'INVALID_OTP'});const actor=body.challengeToken?await verifyAccessToken(body.challengeToken):null;if(!actor)throw Object.assign(Error('2FA challenge expired'),{status:401,code:'UNAUTHORIZED'});return ok({accessToken:createDemoToken(actor),refreshToken:createDemoToken(actor,10080),expiresIn:1800});}catch(e){return error(e,id);}}),
+  http.post('/api/v1/auth/forgot-password', async ({request}) => {const body=await request.json() as {email?:string};return ok(await createPasswordReset(String(body.email??'')));}),
+  http.post('/api/v1/auth/reset-password', async ({request}) => {const id=requestId();try{const body=await request.json() as {email:string;token:string;password:string};return ok(await resetPassword(body.email,body.token,body.password));}catch(e){return error(e,id);}}),
+  http.post('/api/v1/auth/change-password', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);const body=await request.json() as {currentPassword:string;newPassword:string};return ok(await changePassword(actor.userId,body.currentPassword,body.newPassword));}catch(e){return error(e,id);}}),
   http.all('/api/v1/:resource/:id?', async ({request,params}) => {
     const id=requestId();
     try {
