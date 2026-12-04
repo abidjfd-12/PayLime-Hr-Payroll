@@ -5,6 +5,7 @@ export const phase3Api={
  payrollRuns:()=>api.get<any>('/payroll/runs'),
  payrollRun:(id:string)=>api.get<any>('/payroll/runs/'+encodeURIComponent(id)),
  preview:(period:string,key:string)=>api.post<any>('/payroll/runs',{period,idempotencyKey:key}),
+ updatePaymentMethod:(id:string,employeeId:string,paymentMethod:'Bank'|'Cash')=>api.patch<any>('/payroll/runs/'+encodeURIComponent(id)+'/items/'+encodeURIComponent(employeeId)+'/payment-method',{paymentMethod}),
  approveItem:(id:string,employeeId:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/items/'+encodeURIComponent(employeeId)+'/approve',{}),
  approveRun:(id:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/approve',{}),
  lockRun:(id:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/lock',{}),
