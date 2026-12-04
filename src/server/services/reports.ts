@@ -18,7 +18,7 @@ export class ReportsService{
    case'payroll':case'summary':result.run=periodRuns[0]??null;result.items=payItems;result.totalGross=sum('gross',payItems);result.totalDeductions=sum('deductions',payItems);result.totalNet=sum('net',payItems);result.employeeCount=payItems.length;break;
    case'attendance':result.rows=attendanceRows;result.present=attendanceRows.filter(r=>['Present','Late','Half Day'].includes(String(r.status))).length;result.absent=attendanceRows.filter(r=>r.status==='Absent').length;result.lateMinutes=sum('lateMinutes',attendanceRows);result.overtimeMinutes=sum('overtimeMinutes',attendanceRows);break;
    case'leave':result.rows=leaveRows;result.pending=leaveRows.filter(r=>r.status==='Pending').length;result.approved=leaveRows.filter(r=>r.status==='Approved').length;result.rejected=leaveRows.filter(r=>r.status==='Rejected').length;break;
-   case'headcount':result.rows=employees.filter(e=>inScope(String(e.id)));result.byStatus=Object.groupBy?Object.groupBy(result.rows as any[],(e:any)=>String(e.status??'active')):{};break;
+   case'headcount':result.rows=employees.filter(e=>inScope(String(e.id)));result.byStatus=(result.rows as any[]).reduce((groups:any,e:any)=>{const key=String(e.status??'active');groups[key]=(groups[key]??0)+1;return groups;},{});break;
    case'tax':result.items=payItems;result.totalTax=payItems.reduce((s,r)=>s+Number((r.deductionDetails as any)?.tax??0),0);break;
    case'loans':result.rows=periodLoans;result.principal=sum('principal',periodLoans);result.outstanding=sum('outstanding',periodLoans);break;
    case'overtime':result.rows=attendanceRows.filter(r=>Number(r.overtimeMinutes??0)>0);result.totalMinutes=sum('overtimeMinutes',attendanceRows);break;
