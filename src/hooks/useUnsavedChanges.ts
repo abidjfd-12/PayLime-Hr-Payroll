@@ -1,0 +1,2 @@
+import {useEffect} from 'react';
+export function useUnsavedChanges(dirty:boolean,message='You have unsaved changes. Leave this page?'){useEffect(()=>{if(!dirty)return;const handler=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=message;return message;};window.addEventListener('beforeunload',handler);return()=>window.removeEventListener('beforeunload',handler);},[dirty,message]);}

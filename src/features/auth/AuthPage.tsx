@@ -1,5 +1,27 @@
 import {useState} from 'react';
-import type {FormEvent} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Card,Button,OTPInput} from '../../components/ui';
-export function AuthPage(){const [mode,setMode]=useState<'login'|'forgot'|'sent'|'otp'>('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[otp,setOtp]=useState('');const nav=useNavigate();const submit=(e:FormEvent)=>{e.preventDefault();if(mode==='login')setMode('otp');else if(mode==='forgot')setMode('sent');else if(mode==='otp')nav('/')};return <div className="auth"><Card><div className="brand"><i>P</i><b>paylime</b></div><span className="demo-role">Admin demo</span><h1>{mode==='login'?'Welcome back':mode==='forgot'?'Reset password':mode==='sent'?'Check your inbox':'Verify your identity'}</h1><p>{mode==='login'?'Sign in to your PayLime workspace':mode==='forgot'?'We’ll send a password reset link to your work email':mode==='sent'?'If the email exists, reset instructions will be sent.':'Enter the six-digit demo verification code.'}</p><form onSubmit={submit}>{mode==='otp'?<OTPInput value={otp} onChange={setOtp}/>:<><label className="auth-label">Work email<input placeholder="you@company.com" type="email" required value={email} onChange={e=>setEmail(e.target.value)} disabled={mode==='sent'}/></label>{mode==='login'&&<label className="auth-label">Password<input placeholder="Enter your password" type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>}</>}<Button type="submit" disabled={mode==='otp'&&otp.length!==6}>{mode==='login'?'Continue':mode==='forgot'?'Send reset link':mode==='sent'?'Back to login':'Verify & continue'}</Button></form>{mode==='login'&&<button className="link" onClick={()=>setMode('forgot')}>Forgot password?</button>}{mode==='forgot'&&<button className="link" onClick={()=>setMode('login')}>Back to login</button>}{mode==='sent'&&<button className="link" onClick={()=>setMode('login')}>Return to login</button>}{mode==='otp'&&<button className="link" onClick={()=>setMode('login')}>Back</button>}<small className="muted">Demo only · no credentials, email or OTP are verified</small></Card></div>}
+import {authStore} from '../../state';
+import {useZodForm} from '../../hooks/useZodForm';
+import {z} from 'zod';
+import {FormError} from '../../components/shared';
+import {useToast} from '../../components/shared';
+const loginSchema=z.object({email:z.string().email('Enter a valid work email.'),password:z.string().min(6,'Password must contain at least 6 characters.')});
+type LoginValues=z.infer<typeof loginSchema>;
+export function AuthPage(){
+ const [mode,setMode]=useState<'login'|'forgot'|'sent'|'otp'>('login'),[otp,setOtp]=useState(''),[otpError,setOtpError]=useState('');
+ const nav=useNavigate();const login=authStore(s=>s.login),verifyOtp=authStore(s=>s.verifyOtp),pendingUser=authStore(s=>s.pendingUser),require2FA=authStore(s=>s.require2FA);const {show}=useToast();
+ const form=useZodForm<LoginValues>(loginSchema,{email:'',password:''});
+ const submit=form.handleSubmit(values=>{const result=login(values.email,values.password);if(!result.ok){form.setError('root',{message:result.message});return;}if(result.requires2FA){setMode('otp');return;}show(result.message);nav('/');});
+ const verify=()=>{if(verifyOtp(otp)){show('Identity verified. Welcome to PayLime.');nav('/');}else setOtpError('Invalid code. Use the demo code 123456.');};
+ return <div className="auth"><Card><div className="brand"><i>P</i><b>paylime</b></div><span className="demo-role">{mode==='otp'?pendingUser?.role||'Demo role':'Secure demo sign in'}</span><h1>{mode==='login'?'Welcome back':mode==='forgot'?'Reset password':mode==='sent'?'Check your inbox':'Verify your identity'}</h1><p>{mode==='login'?'Sign in with one of the seeded demo accounts.':mode==='forgot'?'Password recovery is simulated in this local demo.':mode==='sent'?'No email is sent; return to login to continue.':'Enter the six-digit demo verification code.'}</p>
+ {mode==='login'&&<form onSubmit={submit} noValidate><label className="auth-label">Work email<input placeholder="you@company.com" type="email" autoComplete="username" {...form.register('email')}/></label><FormError message={form.formState.errors.email?.message}/><label className="auth-label">Password<input placeholder="Enter your password" type="password" autoComplete="current-password" {...form.register('password')}/></label><FormError message={form.formState.errors.password?.message}/><FormError message={form.formState.errors.root?.message}/><Button type="submit" disabled={form.formState.isSubmitting}>Continue</Button></form>}
+ {mode==='otp'&&<><OTPInput value={otp} onChange={v=>{setOtp(v);setOtpError('');}}/><FormError message={otpError}/><Button type="button" disabled={otp.length!==6} onClick={verify}>Verify & continue</Button></>}
+ {mode==='forgot'&&<form onSubmit={form.handleSubmit(()=>setMode('sent'))} noValidate><label className="auth-label">Work email<input type="email" placeholder="you@company.com" {...form.register('email')}/></label><FormError message={form.formState.errors.email?.message}/><Button type="submit">Send reset link</Button></form>}
+ {mode==='sent'&&<Button type="button" onClick={()=>setMode('login')}>Back to login</Button>}
+ {mode==='login'&&<button className="link" type="button" onClick={()=>setMode('forgot')}>Forgot password?</button>}
+ {mode!=='login'&&<button className="link" type="button" onClick={()=>{setMode('login');setOtp('');setOtpError('');}}>Back to login</button>}
+ <div className="demo-credentials"><b>Demo accounts · password: demo1234</b><small>Super Admin: admin@paylime.pk</small><small>HR: hr@paylime.pk</small><small>Manager: manager@paylime.pk</small><small>Accountant: accounts@paylime.pk</small><small>Employee: employee@paylime.pk</small></div>
+ <small className="muted">Local demo authentication only. Do not use real passwords or personal information.</small>
+ </Card></div>
+}
