@@ -21,6 +21,17 @@ describe('Phase 3 payroll and system API',()=>{
  it('restricts employee record creation to the authenticated employee',async()=>{const value=await token('employee@paylime.pk');const denied=await fetch('http://localhost/api/v1/employee_records',{method:'POST',headers:auth(value),body:JSON.stringify({employeeId:'EMP-0002',title:'Other employee record'})});expect(denied.status).toBe(403);const allowed=await fetch('http://localhost/api/v1/employee_records',{method:'POST',headers:auth(value),body:JSON.stringify({employeeId:'EMP-0001',title:'Own record'})});expect(allowed.status).toBe(201);});
  it('lets an employee create and read only their own expense claims',async()=>{const value=await token('employee@paylime.pk');const created=await fetch('http://localhost/api/v1/expense_claims',{method:'POST',headers:auth(value),body:JSON.stringify({amount:2500,category:'Travel'})});expect(created.status).toBe(201);const list=await fetch('http://localhost/api/v1/expense_claims',{headers:auth(value)});const rows=(await list.json()).data;expect(rows).toHaveLength(1);expect(rows[0].employeeId).toBe('EMP-0001');});
 
+ it('persists payment method updates with If-Match and freezes approved employee rows',async()=>{
+  const value=await token('accounts@paylime.pk');
+  const created=await fetch('http://localhost/api/v1/payroll/runs',{method:'POST',headers:{...auth(value),'Idempotency-Key':'payment-method-2027-01'},body:JSON.stringify({period:'2027-01'})});
+  expect(created.status).toBe(201);const run=(await created.json()).data,item=run.items[0];
+  const saved=await fetch('http://localhost/api/v1/payroll/runs/'+run.id+'/items/'+item.employeeId+'/payment-method',{method:'PATCH',headers:{...auth(value),'If-Match':String(item.version)},body:JSON.stringify({paymentMethod:'Cash'})});
+  expect(saved.status).toBe(200);expect((await saved.json()).data.paymentMethod).toBe('Cash');
+  const approved=await fetch('http://localhost/api/v1/payroll/runs/'+run.id+'/items/'+item.employeeId+'/approve',{method:'POST',headers:auth(value),body:'{}'});
+  expect(approved.status).toBe(200);
+  const locked=await fetch('http://localhost/api/v1/payroll/runs/'+run.id+'/items/'+item.employeeId+'/payment-method',{method:'PATCH',headers:{...auth(value),'If-Match':'2'},body:JSON.stringify({paymentMethod:'Bank'})});
+  expect(locked.status).toBe(409);
+ });
  it('reviews employee profile update requests and applies only approved fields',async()=>{
   const employee=await session({userId:'USR-0005',name:'Ayesha Khan',role:'Employee',employeeId:'EMP-0001',departmentId:'DEP-002'});
   const hr=await session({userId:'USR-0002',name:'Sana Iqbal',role:'HR',employeeId:'EMP-0010',departmentId:'DEP-003'});
