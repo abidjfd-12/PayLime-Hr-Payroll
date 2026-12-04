@@ -25,7 +25,7 @@ describe('PayLime payroll engine',()=>{
  it('calculates progressive annual tax by marginal slab and rounds to whole PKR',()=>{
   const result=progressiveAnnualTax(1300000,slabs);
   expect(result.tax).toBe(20000);
-  expect(result.details.map(x=>x.taxableAmount)).toEqual([600000,100000]);
+  expect(result.details.map(x=>x.taxableAmount)).toEqual([600000,600000,100000]);
  });
  it('does not create negative earnings or deductions from negative input values',()=>{
   const result=calculateSalary(base({basicSalary:-5000,absentDays:-2,bonus:-100,loanInstallment:-500}));
