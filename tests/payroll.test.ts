@@ -20,6 +20,10 @@ describe('PayLime payroll engine',()=>{
  it('pro-rates base salary and allowances for a mid-period joiner or resignee',()=>{
   const result=calculateSalary(base({payableDays:11,workingDays:22}));
   expect(result.proratedBasic).toBe(15000);
+  expect(result.proratedHouseRent).toBe(2500);
+  expect(result.proratedMedical).toBe(1000);
+  expect(result.proratedTransport).toBe(500);
+  expect(result.proratedOtherAllowances).toBe(1000);
   expect(result.gross).toBe(20000);
  });
  it('calculates progressive annual tax by marginal slab and rounds to whole PKR',()=>{
