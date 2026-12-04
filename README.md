@@ -63,9 +63,10 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - Responsive desktop pill navigation and role-preview mobile bottom navigation
 
 ## Phase checklist
-- [x] Phase 1 — Foundation, shell, auth UI, design tokens, reusable components, role navigation and mock data (production build verified)
-- [x] Phase 2 — Dashboard, people, departments/roles, attendance and leave (GitHub Actions production build passed)
-- [x] Phase 3 — Payroll workflow, employee payroll register, salary slips, reporting, employee self-service portal and workspace settings (GitHub Actions production build passed)
+- [x] Prompt 1 — Existing UI, theme, routes, components and seed datasets retained.
+- [ ] Prompt 2 Phase 1 — State, demo auth, guards, forms and shared engine (implementation is being verified).
+- [ ] Prompt 2 Phase 2 — People, departments, attendance and leave.
+- [ ] Prompt 2 Phase 3 — Payroll, slips, records, reports, portal and system.
 
 ## Build automation
 A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. Phase 1 build: run #28. Phase 2 build: run #50 for commit `e83eacb9bb9c278a712add25883e69b1c06aa83e` (npm install ✓, npm run build ✓). Phase 3 build: run #53 for commit `cc2306848942c7b64ee455bc34f086116cec5261` (npm install ✓, npm run build ✓).
@@ -92,3 +93,14 @@ Employee create/edit, directory filters, leave application/approval, attendance 
 - Payroll values are sample data, not validated tax/payroll calculations.
 - PDF, Excel, bank transfer and WhatsApp actions are UI placeholders.
 - Data is local static mock data. No secrets or production credentials are included.
+
+## Prompt 2 — Phase 1 foundation
+- Added Zustand persisted client stores using the `paylime:` key prefix for auth, employees, departments, attendance, leave, payroll, loans, records, notifications, audit, settings and UI state.
+- Added seeded demo identities. Password for all seeded accounts: `demo1234`. Accounts: `admin@paylime.pk` (Super Admin), `hr@paylime.pk` (HR), `manager@paylime.pk` (Manager), `accounts@paylime.pk` (Accountant), and `employee@paylime.pk` (Employee).
+- Optional demo 2FA can be toggled from the avatar menu. OTP: `123456`.
+- Added role/module/action permission map, protected routes, access-denied state, session inactivity timeout (30 minutes by default), warning, login history, role preview and logout.
+- Added Zod schemas, React Hook Form adapter, URL-synced table hook, PKR/date/ID/CNIC/phone helpers, XLSX/CSV export utilities and browser print-to-PDF helper.
+- Added shared toast, confirmation dialog, modal manager, form error, submit button, permission gate and loading skeleton primitives.
+- Store mutations append audit records and relevant in-app notifications. Notification store supports mark-read and mark-all-read.
+- Reset demo data is available through `resetDemoData()`; Settings UI wiring remains part of the next integration pass.
+- This is a client-only demonstration. It is not production authentication or authorization; users can edit localStorage in their browser. No backend, database or real email delivery is connected.

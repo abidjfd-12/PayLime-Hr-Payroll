@@ -1,0 +1,12 @@
+import { createContext,useContext,useMemo,useState,useEffect } from 'react';
+import type { ReactNode,ButtonHTMLAttributes } from 'react';
+import { CheckCircle2,AlertCircle,X,LoaderCircle } from 'lucide-react';
+type ToastApi={show:(message:string)=>void};
+const ToastContext=createContext<ToastApi>({show:()=>{}});
+export const useToast=()=>useContext(ToastContext);
+export function ToastProvider({children}:{children:ReactNode}){const [message,setMessage]=useState('');const api=useMemo(()=>({show:(text:string)=>{setMessage(text);window.setTimeout(()=>setMessage(''),3200);}}),[]);return <ToastContext.Provider value={api}>{children}{message&&<div className="toast" role="status"><CheckCircle2 size={16}/>{message}<button aria-label="Dismiss" onClick={()=>setMessage('')}><X size={14}/></button></div>}</ToastContext.Provider>}
+export function ConfirmDialog({open,title='Are you sure?',message,confirmLabel='Confirm',danger=false,onCancel,onConfirm}:{open:boolean;title?:string;message:string;confirmLabel?:string;danger?:boolean;onCancel:()=>void;onConfirm:()=>void}){if(!open)return null;return <div className="backdrop" role="presentation" onClick={onCancel}><div className="modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><header><b>{title}</b><button onClick={onCancel} aria-label="Close"><X/></button></header><p>{message}</p><div className="modal-actions"><button className="btn secondary" onClick={onCancel}>Cancel</button><button className="btn primary" style={danger?{background:'#FF5C5C',color:'#fff'}:undefined} onClick={onConfirm}>{confirmLabel}</button></div></div></div>}
+export function ModalManager({children}:{children:ReactNode}){return <>{children}</>}
+export function LoadingSkeleton({active=true}:{active?:boolean}){const [show,setShow]=useState(active);useEffect(()=>{if(!active){setShow(false);return;}const id=window.setTimeout(()=>setShow(false),400);return()=>window.clearTimeout(id);},[active]);return show?<div className="skeleton" aria-label="Loading"/>:null}
+export function FormError({message}:{message?:string}){return message?<small className="field-error"><AlertCircle size={12}/>{message}</small>:null}
+export function SubmitButton({children,loading=false,...props}:{children:ReactNode;loading?:boolean}&ButtonHTMLAttributes<HTMLButtonElement>){return <button className="btn primary" disabled={loading||props.disabled} {...props}>{loading?<LoaderCircle className="spin" size={16}/>:null}{children}</button>}
