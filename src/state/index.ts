@@ -19,7 +19,7 @@ const initialEmployees=employeeSeed.map((e,i)=>({...e,id:backendEmployeeId(i),em
 const departmentIds:Record<string,string>={Engineering:'DEP-002','Human Resources':'DEP-003',Finance:'DEP-004',Marketing:'DEP-005',Operations:'DEP-006'};
 const initialDepartments=departmentSeed.map((d,i)=>({...d,id:departmentIds[d.name]??'DEP-'+String(i+2).padStart(3,'0'),head:['Bilal Hussain','Sana Iqbal','Maryam Ali','Omar Farooq','Hamza Siddiqui'][i]||'',parentId:null,designations:[]}));
 const initialAttendance=attendanceRecords.map((r,i)=>({...r,employeeId:backendEmployeeId(i%40),id:'ATT-'+String(i+1).padStart(4,'0'),date:new Date().toISOString().slice(0,10)}));
-const initialLeave=leaveRequests.map(x=>{const index=Math.max(0,Number(String(x.employeeId).replace(/\\D/g,''))-1001);return{...x,employeeId:backendEmployeeId(index%40),createdAt:now()};});
+const initialLeave=leaveRequests.map(x=>{const index=Math.max(0,Number(String(x.employeeId).replace(/\D/g,''))-1001);return{...x,employeeId:backendEmployeeId(index%40),createdAt:now()};});
 const initialUsers=[
  {id:'USR-0001',name:'Abid Ali',email:'admin@paylime.pk',password:'demo1234',role:'Super Admin' as DemoRole,employeeId:null,department:'Leadership',active:true},
  {id:'USR-0002',name:'Sana Iqbal',email:'hr@paylime.pk',password:'demo1234',role:'HR' as DemoRole,employeeId:'EMP-0010',department:'Human Resources',active:true},
