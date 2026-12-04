@@ -41,6 +41,8 @@ export const phase3Api={
  restore:(body:unknown)=>api.post<any>('/system/import',body),
  profileRequest:(body:unknown)=>api.post<any>('/profile_update_requests',body),
  employeeRecords:()=>api.get<any>('/employee_records?page=1&pageSize=100'),
+ kpis:(period?:string)=>api.get<any>('/kpis'+(period?'?period='+encodeURIComponent(period):'')),
+ createKpi:(body:unknown)=>api.post<any>('/kpis',body),
  createEmployeeRecord:(body:unknown)=>api.post<any>('/employee_records',body),
  resetDemoData:()=>api.post<any>('/system/reset-demo-data',{})
 };
