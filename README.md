@@ -32,7 +32,11 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - `src/App.tsx` — routes, app shell, dashboard, people and demo auth
 - `src/Phase2.tsx` — attendance and leave
 - `src/Phase3.tsx` — payroll, salary slips, reports, employee portal and system settings
-- `src/components.tsx` — reusable UI primitives (buttons, cards, stats, statuses, fields, avatars/stacks, tabs, notched tabs, filters, list/detail rows, progress, currency, charts, modal, toast, skeleton, empty/error states, OTP input)
+- `src/components/ui/index.tsx` — reusable UI primitives (compatibility export remains in `src/components.tsx`)
+- `src/layout/AppShell.tsx` — responsive desktop/mobile app shell
+- `src/features/auth/AuthPage.tsx` — demo login, password reset and OTP screens
+- `src/data/index.ts` — structured mock-data entry point
+- `src/styles/index.css` — global styles entry point (buttons, cards, stats, statuses, fields, avatars/stacks, tabs, notched tabs, filters, list/detail rows, progress, currency, charts, modal, toast, skeleton, empty/error states, OTP input)
 - `src/Styleguide.tsx` — hidden component showcase at `/styleguide`
 - `src/data.ts` — 40 Pakistani employee records, departments and sample requests
 - `src/styles.css` — design system and responsive styling
