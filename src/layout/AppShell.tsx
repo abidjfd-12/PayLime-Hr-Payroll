@@ -18,8 +18,8 @@ export function AppShell(){
  useEffect(()=>{const id=window.setInterval(()=>{if(!lastActivity)return;const idle=(Date.now()-lastActivity)/60000;if(idle>=timeout){void api.post('/auth/logout',{}).catch(()=>undefined).finally(()=>{setSession(null);logout();nav('/login',{replace:true});});}else if(idle>=Math.max(1,timeout-1)){setWarning(true);}},15000);return()=>window.clearInterval(id);},[lastActivity,timeout,logout,nav]);
  const mobile=role==='Employee'?[['Home','/'],['Attendance','/attendance'],['Leave','/leave'],['Slips','/slips'],['Profile','/profile']]:role==='Accountant'?[['Home','/'],['Payroll','/payroll'],['Reports','/reports'],['People','/people'],['More','/more']]:role==='Manager'?[['Home','/'],['People','/people'],['Attendance','/attendance'],['Leave','/leave'],['More','/more']]:[['Home','/'],['People','/people'],['Attendance','/attendance'],['Payroll','/payroll'],['More','/more']];
  const iconFor=(n:string)=>n==='Home'?<Home/>:n==='People'?<Users/>:n==='Attendance'?<CalendarCheck/>:n==='Leave'?<CalendarDays/>:n==='Payroll'?<Wallet/>:n==='Reports'?<ChartNoAxesCombined/>:n==='Slips'?<FileText/>:n==='Profile'?<UserCircle/>:<MoreHorizontal/>;
- const signOut=()=>{logout();nav('/login',{replace:true});};
- const chooseRole=(r:DemoRole)=>{switchRole(r);setUserOpen(false);nav('/');};
+ const signOut=()=>{void api.post('/auth/logout',{}).catch(()=>undefined).finally(()=>{setSession(null);logout();nav('/login',{replace:true});});};
+ const chooseRole=(r:DemoRole)=>{const emails:Record<DemoRole,string>={'Super Admin':'admin@paylime.pk',HR:'hr@paylime.pk',Manager:'manager@paylime.pk',Accountant:'accounts@paylime.pk',Employee:'employee@paylime.pk'};void api.post<{data:{accessToken:string;refreshToken:string}}>('/auth/login',{email:emails[r],password:'demo1234'}).then(response=>{setSession(response.data);switchRole(r);setUserOpen(false);nav('/');}).catch(()=>{setUserOpen(false);});};
  return <div className={'app '+(light?'light':'')}>
   <header className="topbar">
    <NavLink to="/" className="brand"><i>P</i><b>paylime</b></NavLink>
