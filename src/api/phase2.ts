@@ -22,6 +22,17 @@ export const phase2Api={
  leaveEncashment:(employeeId:string,days:number)=>api.get<any>('/leave/encashment?'+params({employeeId,days})),
  teamAvailability:(start:string,end:string)=>api.get<any>('/leave/team-availability?'+params({start,end})),
  yearRollover:(year:number)=>api.post<any>('/leave/jobs/year-rollover',{year}),
+ employees:()=>api.get<any>('/employees?page=1&pageSize=100'),
+ createEmployee:(body:unknown)=>api.post<any>('/employees',body),
+ updateEmployee:(id:string,body:unknown,version:number)=>api.patch<any>('/employees/'+encodeURIComponent(id),body,version),
+ archiveEmployee:(id:string)=>api.delete<any>('/employees/'+encodeURIComponent(id)),
+ exitEmployee:(id:string,body:unknown,version:number)=>api.post<any>('/employees/'+encodeURIComponent(id)+'/exit',body,version),
+ importEmployees:(rows:unknown[])=>api.post<any>('/employees/import',{rows}),
+ exportEmployees:()=>api.get<any>('/employees/export'),
+ departments:()=>api.get<any>('/departments'),
+ createDepartment:(body:unknown)=>api.post<any>('/departments',body),
+ updateDepartment:(id:string,body:unknown,version:number)=>api.patch<any>('/departments/'+encodeURIComponent(id),body,version),
+ deleteDepartment:(id:string)=>api.delete<any>('/departments/'+encodeURIComponent(id)),
  updateAttendanceRules:(body:unknown)=>apiRequest('/settings',{method:'PATCH',body:JSON.stringify(body)})
 };
 import{apiRequest}from'./client';
