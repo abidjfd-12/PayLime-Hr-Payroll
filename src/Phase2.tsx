@@ -18,7 +18,7 @@ export function Attendance(){
  const [month,setMonth]=useState(new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'})),[team,setTeam]=useState('All departments'),[showRoster,setShowRoster]=useState(false),[manualOpen,setManualOpen]=useState(false),[correctionOpen,setCorrectionOpen]=useState(false),[rulesOpen,setRulesOpen]=useState(false),[feedback,setFeedback]=useState('');
  const [manual,setManual]=useState({employeeId:'',date:isoToday(),checkIn:'09:00',checkOut:'18:00',status:'Present'}),[correction,setCorrection]=useState({employeeId:user?.employeeId||'PL-1001',date:isoToday(),newIn:'09:00',newOut:'18:00',reason:''});
  const [rules,setRules]=useState({start:settings.shift.start,end:settings.shift.end,graceMinutes:String(settings.shift.graceMinutes)});
- useEffect(()=>{if(!records.some((r:any)=>r.kind==='correction'))correctionRequests.forEach(r=>add({...r,date:new Date(r.date+' 12:00:00').toISOString().slice(0,10),kind:'correction',status:'Pending',createdAt:new Date().toISOString()}));},[]);
+ useEffect(()=>{if(!records.some((r:any)=>r.kind==='correction'))correctionRequests.forEach(r=>add({...r,date:isoDate(new Date(r.date+' 12:00:00')),kind:'correction',status:'Pending',createdAt:new Date().toISOString()}));},[]);
  const scope=role==='Employee'?records.filter((r:any)=>r.employeeId===user?.employeeId):role==='Manager'?records.filter((r:any)=>r.department===user?.department):records;
  const attendance=scope.filter((r:any)=>r.kind!=='correction');
  const filtered=attendance.filter((r:any)=>(team==='All departments'||r.department===team));
@@ -63,7 +63,7 @@ export function Leave(){
  const moveMonth=(n:number)=>{const d=new Date(calendarMonth+' 1');d.setMonth(d.getMonth()+n);setCalendarMonth(d.toLocaleDateString('en-US',{month:'long',year:'numeric'}));};
  const calDate=new Date(calendarMonth+' 1'),monthNum=calDate.getMonth(),year=calDate.getFullYear();
  const monthLeaves=scoped.filter((r:any)=>r.status==='Approved'&&r.startDate&&r.endDate);
- const calendar=Array.from({length:35},(_,i)=>{const d=new Date(year,monthNum,1+i-2),iso=d.toISOString().slice(0,10),away=monthLeaves.filter((r:any)=>iso>=r.startDate&&iso<=r.endDate);return {day:d.getDate(),inMonth:d.getMonth()===monthNum,away};});
+ const calendar=Array.from({length:35},(_,i)=>{const d=new Date(year,monthNum,1+i-2),iso=isoDate(d),away=monthLeaves.filter((r:any)=>iso>=r.startDate&&iso<=r.endDate);return {day:d.getDate(),inMonth:d.getMonth()===monthNum,away};});
  const employeeBalances=policies.map((p:any)=>({...p,...balanceForEmployee(defaultEmployee?.id||'',p.name)}));
  const canManage=role==='Super Admin'||role==='HR'||role==='Manager';const canEditPolicies=role==='Super Admin'||role==='HR';
  return <div className="page"><div className="page-head"><div><small className="eyebrow">TIME OFF & AVAILABILITY</small><h1>Leave management</h1><p>Manage policies, balances, team availability and approval requests.</p></div><div className="page-actions">{canEditPolicies&&<Button kind="secondary" onClick={()=>{setPolicyDraft(policies.map((p:any)=>({...p})));setPolicyOpen(true)}}><Settings2/> Leave policies</Button>}<Button onClick={()=>setApplyOpen(true)}><Plus/> Apply for leave</Button></div></div>
