@@ -73,10 +73,20 @@ A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies
 ## Phase gate
 Phase 1, Phase 2 and Phase 3 are implemented. Phase 3 production build has passed on GitHub Actions. This remains a UI-only prototype; do not treat mock actions or sample payroll amounts as production processing.
 
-## Phase 3 interaction notes\nPayroll period selection, employee search/filtering, individual approval state, payroll stepper, local lock state, payslip employee/period selection, report filters and report selection, employee portal tabs, and settings dialogs are interactive local UI states. PDF/CSV/bank export/WhatsApp/print controls show prototype feedback only; no files, transfers or messages are generated or sent. Tax, salary and payroll figures are illustrative mock data, not validated Pakistan payroll calculations.\n\n## Phase 2 interaction notes
+## Phase 3 interaction notes
+Payroll period selection, employee search/filtering, individual approval state, payroll stepper, local lock state, payslip employee/period selection, report filters and report selection, employee portal tabs, and settings dialogs are interactive local UI states. PDF/CSV/bank export/WhatsApp/print controls show prototype feedback only; no files, transfers or messages are generated or sent. Tax, salary and payroll figures are illustrative mock data, not validated Pakistan payroll calculations.
+
+## Phase 2 interaction notes
 Employee create/edit, directory filters, leave application/approval, attendance correction review, check-in preview and dashboard request approvals update local React state only. Import, GPS, payroll approval and other integrations remain visual demonstrations. Responsive layouts are implemented for desktop, tablet and mobile; no backend or production data service is connected.
 
-## Final UI completion pass\n- Recruitment now has candidate creation, search, stage filters and editable pipeline stages.\n- Audit log now has module filtering and activity history sample rows.\n- Notifications now support All / Unread / Read views and mark-read actions.\n- All modules page links directly to the implemented workspace areas.\n- These are interactive local demo states backed by mock records; they do not persist to a server.\n\n## Prototype limitations
+## Final UI completion pass
+- Recruitment now has candidate creation, search, stage filters and editable pipeline stages.
+- Audit log now has module filtering and activity history sample rows.
+- Notifications now support All / Unread / Read views and mark-read actions.
+- All modules page links directly to the implemented workspace areas.
+- These are interactive local demo states backed by mock records; they do not persist to a server.
+
+## Prototype limitations
 - Role switcher changes navigation preview only; it is not authorization.
 - Login and OTP are visual demonstrations, not real authentication.
 - Payroll values are sample data, not validated tax/payroll calculations.
