@@ -64,7 +64,7 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 
 ## Phase checklist
 - [x] Prompt 1 — Existing UI, theme, routes, components and seed datasets retained.
-- [ ] Prompt 2 Phase 1 — State, demo auth, guards, forms and shared engine (implementation is being verified).
+- [x] Prompt 2 Phase 1 — State, demo auth, guards, forms and shared engine (GitHub Actions production build passed).
 - [ ] Prompt 2 Phase 2 — People, departments, attendance and leave.
 - [ ] Prompt 2 Phase 3 — Payroll, slips, records, reports, portal and system.
 
@@ -100,7 +100,24 @@ Employee create/edit, directory filters, leave application/approval, attendance 
 - Optional demo 2FA can be toggled from the avatar menu. OTP: `123456`.
 - Added role/module/action permission map, protected routes, access-denied state, session inactivity timeout (30 minutes by default), warning, login history, role preview and logout.
 - Added Zod schemas, React Hook Form adapter, URL-synced table hook, PKR/date/ID/CNIC/phone helpers, XLSX/CSV export utilities and browser print-to-PDF helper.
-- Added shared toast, confirmation dialog, modal manager, form error, submit button, permission gate and loading skeleton primitives.
-- Store mutations append audit records and relevant in-app notifications. Notification store supports mark-read and mark-all-read.
-- Reset demo data is available through `resetDemoData()`; Settings UI wiring remains part of the next integration pass.
+- Added shared toast, confirmation dialog, modal manager, form error, submit button, permission gate and 400ms route loading skeleton primitives.
+- Store mutations append audit records with before/after snapshots and relevant in-app notifications. Notifications are scoped to the active demo identity and support mark-read and mark-all-read.
+- Reset demo data is available from Settings and restores every persisted demo store; the current session is signed out afterward.
 - This is a client-only demonstration. It is not production authentication or authorization; users can edit localStorage in their browser. No backend, database or real email delivery is connected.
+
+### Phase 1 role access summary
+| Module | Super Admin | HR | Manager | Accountant | Employee |
+|---|---|---|---|---|---|
+| Dashboard | Full | View | Department scope | View | Own workspace |
+| People | Full | Full | Department read-only | Read-only | No access |
+| Departments | Full | Full | Own department | No access | No access |
+| Attendance | Full | Full | Department approve/view | No access | Own records |
+| Leave | Full | Full | Department approve/view | No access | Own requests |
+| Payroll | Full | No access | No access | Full | No access |
+| Salary slips | Full | View | View | View | Own slips |
+| Reports | Full | View | Department scope | View | No access |
+| Settings | Full | Edit | No access | No access | No access |
+| Audit | Full | View | No access | No access | No access |
+| Notifications | Full | View | View | View | Own inbox |
+
+Role switching is a demo preview feature and swaps to that role's seeded demo identity. Login history is available under Settings. This permission matrix is client-side demonstration logic only, not a security boundary.
