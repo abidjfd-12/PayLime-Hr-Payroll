@@ -8,6 +8,8 @@ import { loginSchema } from '../../shared/schemas';
 import { can } from '../../shared/permissions';
 import type { ModuleName } from '../../shared/types';
 import { auditMutation } from '../middleware/audit';
+import { authorize, authorizeRow } from '../middleware/authorize';
+import { DexieRepository } from '../repositories/dexieRepository';
 import { employeeSchema } from '../../shared/schemas';
 
 const error = (e: unknown, id: string) => {
@@ -43,32 +45,36 @@ export const handlers = [
   http.all('/api/v1/:resource/:id?', async ({request,params}) => {
     const id=requestId();
     try {
-      await simulateLatency();
-      injectFailure();
-      const actor=await requireActor(request), resource=String(params.resource);
+      await simulateLatency(); injectFailure();
+      const actor=await requireActor(request),resource=String(params.resource);
       const modules:Record<string,ModuleName>={employees:'people',departments:'departments',designations:'departments',attendance_records:'attendance',leave_requests:'leave',notifications:'notifications',payroll_runs:'payroll',payroll_items:'payroll',loans:'finance',salary_slips:'slips',announcements:'records'};
-      const module=modules[resource];if(!module)throw Object.assign(Error('Endpoint not found'),{status:404});
+      const module=modules[resource];if(!module)throw Object.assign(Error('Endpoint not found'),{status:404,code:'NOT_FOUND'});
       const action=request.method==='GET'?'view':request.method==='POST'?'create':request.method==='DELETE'?'delete':'edit';
-      if(!can(actor.role,module,action as any))throw Object.assign(Error('Permission denied'),{status:403});
-      const table=db.table(resource), recordId=params.id?String(params.id):null;
+      authorize(actor,module,action as any);
+      const repo=new DexieRepository(resource as any),recordId=params.id?String(params.id):null;
       if(request.method==='GET'){
-        if(recordId){const row=await table.get(recordId);if(!row||row.deletedAt)throw Object.assign(Error('Record not found'),{status:404});if(actor.role==='Employee'&&row.employeeId!==actor.employeeId)throw Object.assign(Error('Own records only'),{status:403});if(actor.role==='Manager'&&row.departmentId!==actor.departmentId)throw Object.assign(Error('Department scope only'),{status:403});return ok(row);}
-        const q=new URL(request.url).searchParams,page=Math.max(1,Number(q.get('page')||1)),pageSize=Math.min(100,Math.max(1,Number(q.get('pageSize')||20))),search=(q.get('search')||'').toLowerCase();
-        let rows=await table.filter((r:any)=>!r.deletedAt).toArray();
-        if(actor.role==='Employee')rows=rows.filter((r:any)=>r.employeeId===actor.employeeId);
-        if(actor.role==='Manager')rows=rows.filter((r:any)=>r.departmentId===actor.departmentId);
-        if(search)rows=rows.filter((r:any)=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(search)));
-        const total=rows.length;return HttpResponse.json({data:rows.slice((page-1)*pageSize,page*pageSize),meta:{page,pageSize,total,totalPages:Math.ceil(total/pageSize)}});
+        if(recordId){const row=await repo.get(recordId);if(!row)throw Object.assign(Error('Record not found'),{status:404});authorizeRow(actor,row);return ok(row);}
+        const q=new URL(request.url).searchParams,filters:Record<string,string>={};
+        for(const[k,v]of q.entries()){const match=k.match(/^filter\[([^\]]+)\]$/);if(match)filters[match[1]]=v;}
+        if(actor.role==='Employee')filters[resource==='employees'?'id':'employeeId']=String(actor.employeeId??'');
+        if(actor.role==='Manager')filters.departmentId=String(actor.departmentId??'');
+        const result=await repo.list({page:Number(q.get('page')||1),pageSize:Number(q.get('pageSize')||20),search:q.get('search')||undefined,sort:q.get('sort')||undefined,filters});
+        return HttpResponse.json(result);
       }
-      if(request.method==='POST'){const body=await request.json() as Record<string,unknown>,now=new Date().toISOString();if(resource==='employees'){const parsed=employeeSchema.safeParse(body);if(!parsed.success)return HttpResponse.json({error:{code:'VALIDATION_ERROR',message:'Check the submitted fields',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message])),requestId:id}},{status:422});}
-        const row={...body,id:String(body.id??crypto.randomUUID()),version:1,createdAt:now,updatedAt:now,createdBy:actor.userId,updatedBy:actor.userId,deletedAt:null};await table.add(row);await auditMutation(actor,'create',module,resource,String(row.id),null,row);return ok(row,201);}
+      if(request.method==='POST'){
+        const body=await request.json() as Record<string,unknown>;
+        if(resource==='employees'){const parsed=employeeSchema.safeParse(body);if(!parsed.success)return HttpResponse.json({error:{code:'VALIDATION_ERROR',message:'Check the submitted fields',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message])),requestId:id}},{status:422});}
+        const created=await repo.create({...body,id:String(body.id??crypto.randomUUID()),version:1,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),createdBy:actor.userId,updatedBy:actor.userId,deletedAt:null} as any);
+        await auditMutation(actor,'create',module,resource,created.id,null,created);return ok(created,201);
+      }
       if(!recordId)throw Object.assign(Error('Record id required'),{status:400});
-      const old=await table.get(recordId);if(!old||old.deletedAt)throw Object.assign(Error('Record not found'),{status:404});
-      if(request.method==='DELETE'){const next={...old,deletedAt:new Date().toISOString(),version:Number(old.version)+1,updatedBy:actor.userId};await table.put(next);await auditMutation(actor,'delete',module,resource,recordId,old,next);return ok({id:recordId,deleted:true});}
-      const version=Number(request.headers.get('if-match')?.replace(/"/g,'')||0);if(version!==Number(old.version))throw Object.assign(Error('Record version conflict'),{status:409,code:'VERSION_CONFLICT'});
+      const old=await repo.get(recordId);if(!old)throw Object.assign(Error('Record not found'),{status:404});authorizeRow(actor,old);
+      if(request.method==='DELETE'){await repo.softDelete(recordId,actor.userId);await auditMutation(actor,'delete',module,resource,recordId,old,{...old,deletedAt:new Date().toISOString()});return ok({id:recordId,deleted:true});}
+      const version=Number(request.headers.get('if-match')?.replace(/"/g,'')||0);
+      if(!version)throw Object.assign(Error('If-Match version header is required'),{status:428,code:'VERSION_REQUIRED'});
       const patch=await request.json() as Record<string,unknown>;for(const key of ['id','createdAt','createdBy','version'])delete patch[key];
       if(resource==='employees'){const parsed=employeeSchema.partial().safeParse(patch);if(!parsed.success)return HttpResponse.json({error:{code:'VALIDATION_ERROR',message:'Check the submitted fields',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message])),requestId:id}},{status:422});}
-      const next={...old,...patch,version:version+1,updatedAt:new Date().toISOString(),updatedBy:actor.userId};await table.put(next);await auditMutation(actor,'update',module,resource,recordId,old,next);return ok(next);
-    } catch(e){return error(e,id);}
+      const updated=await repo.update(recordId,patch as any,version);await auditMutation(actor,'update',module,resource,recordId,old,updated);return ok(updated);
+    }catch(e){return error(e,id);}
   })
 ];
