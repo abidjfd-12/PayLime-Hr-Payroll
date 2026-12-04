@@ -17,7 +17,7 @@ export default function PeoplePage(){
  const form=useZodForm(employeeSchema,blank);
  const scoped=role==='Manager'?people.filter(p=>p.department===user?.department):people;
  const visible=useMemo(()=>scoped.filter(p=>(filter==='Archived'?!!p.deletedAt:!p.deletedAt)&&(p.name.toLowerCase().includes(query.toLowerCase())||p.id.toLowerCase().includes(query.toLowerCase())||p.email.toLowerCase().includes(query.toLowerCase()))&&(filter==='All'||filter==='Archived'||p.status===filter)),[scoped,query,filter]);
- const selected=people.find(p=>p.id===selectedId)||visible[0];
+ const selected=visible.find(p=>p.id===selectedId)||visible[0];
  const openAdd=()=>{form.reset(blank);setModal('add')};
  const openEdit=()=>{if(selected){form.reset({name:selected.name,role:selected.role,department:selected.department,email:selected.email,salary:Number(selected.salary)||0,status:selected.status==='On leave'||selected.status==='Probation'||selected.status==='Inactive'?selected.status:'Active'});setModal('edit')}};
  const save=form.handleSubmit(values=>{if(modal==='edit'&&selected){update(selected.id,{...values,salary:Number(values.salary),updatedAt:new Date().toISOString()});setFeedback('Employee profile updated.');}else{const id='PL-'+String(Math.max(1000,...people.map(p=>Number(String(p.id).replace(/\D/g,''))||1000))+1);const next={id,...values,salary:Number(values.salary),status:values.status,employmentType:'Full-time',branch:'Islamabad HQ',joinedAt:new Date().toISOString().slice(0,10),probationEnd:null,deletedAt:null,avatar:'https://i.pravatar.cc/100?img='+(people.length+30)};add(next);setSelectedId(id);setShowDetail(true);setFeedback('Employee added successfully.');}setModal(null);});
