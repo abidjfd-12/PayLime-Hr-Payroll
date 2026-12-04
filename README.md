@@ -58,12 +58,15 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - Responsive desktop pill navigation and role-preview mobile bottom navigation
 
 ## Phase checklist
-- [ ] Phase 1 — Foundation, shell, auth and mock data (under final build verification)
-- [ ] Phase 2 — Existing screens are not approved; awaiting explicit user authorization before further work
-- [ ] Phase 3 — Existing screens are not approved; awaiting explicit user authorization before further work
+- [x] Phase 1 — Foundation, shell, auth UI, design tokens, reusable components, role navigation and mock data (production build verified)
+- [ ] Phase 2 — Existing screens remain unapproved; awaiting explicit user authorization before any Phase 2 work
+- [ ] Phase 3 — Existing screens remain unapproved; awaiting explicit user authorization before any Phase 3 work
 
 ## Build automation
-A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. GitHub Actions runs `npm install` and `npm run build` on pushes and pull requests to `main`. The latest run is being checked before Phase 1 approval.
+A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. GitHub Actions runs `npm install` and `npm run build` on pushes and pull requests to `main`. Verified successful production build: run #28 for commit `5e1390446ec69c814535ab4058c51923a01d6f0b`.
+
+## Phase gate
+Phase 1 is complete. The repository contains earlier Phase 2 and Phase 3 UI work, but those phases are not approved. No additional Phase 2 or Phase 3 implementation should begin until the user explicitly authorizes it.
 
 ## Prototype limitations
 - Role switcher changes navigation preview only; it is not authorization.
