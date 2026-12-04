@@ -17,7 +17,7 @@ export class PayrollService {
  async get(id:string,actor:Actor){canPayroll(actor);const run=await repository.getRun(id);if(!run)throw fail(404,'NOT_FOUND','Payroll run not found');return{...run,items:await repository.getItems(id)};}
  async preview(period:string,idempotencyKey:string|undefined,actor:Actor){
   canPayroll(actor);if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(period))throw fail(422,'INVALID_PERIOD','Period must use YYYY-MM format');
-  if(await repository.findRunByPeriod(period))throw fail(409,'PAYROLL_PERIOD_EXISTS','A payroll run already exists for this period');
+  if(idempotencyKey){const previous=await repository.findRunByIdempotencyKey(idempotencyKey);if(previous)return{...previous,items:await repository.getItems(String(previous.id))};}if(await repository.findRunByPeriod(period))throw fail(409,'PAYROLL_PERIOD_EXISTS','A payroll run already exists for this period');
   const [year,month]=period.split('-').map(Number),start=iso(date(year,month-1,1)),end=iso(date(year,month,0)),settings=await repository.settings();
   const payrollSettings=getSetting(settings,'payroll',{taxSlabs:defaultSlabs,providentFundPercent:8,eobiAmount:370,weeklyOffDays:[0,6],graceMinutes:10});
   const taxSlabs=Array.isArray(payrollSettings.taxSlabs)?payrollSettings.taxSlabs:defaultSlabs;
@@ -54,6 +54,6 @@ export class PayrollService {
  async lock(id:string,actor:Actor){canPayroll(actor);const result=await repository.lockRun(id,actor.userId);return{...result,items:await repository.getItems(id)};}
  async unlock(id:string,reason:string,actor:Actor){if(actor.role!=='Super Admin')throw fail(403,'FORBIDDEN','Only Super Admin can unlock a payroll run');if(reason.trim().length<8)throw fail(422,'UNLOCK_REASON_REQUIRED','Unlock reason must contain at least 8 characters');return repository.unlockRun(id,actor.userId,reason.trim());}
  async adjustments(id:string,employeeId:string,input:Record<string,number>,reason:string,actor:Actor){canPayroll(actor);if(reason.trim().length<5)throw fail(422,'REASON_REQUIRED','Adjustment reason must contain at least 5 characters');return repository.updateAdjustments(id,employeeId,input,reason.trim(),actor.userId);}
- async slips(actor:Actor){const employeeId=actor.role==='Employee'?String(actor.employeeId??''):undefined;if(actor.role==='Manager'||actor.role==='HR')throw fail(403,'FORBIDDEN','Salary slip list is restricted to employees, Accountant and Super Admin');return repository.slips(employeeId);}
+ async slips(actor:Actor){if(!['Employee','Manager','HR','Accountant','Super Admin'].includes(actor.role))throw fail(403,'FORBIDDEN','Salary slip access denied');if(actor.role==='Employee'){if(!actor.employeeId)throw fail(403,'ROW_SCOPE_DENIED','Employee profile is not linked');return repository.slips(String(actor.employeeId));}const slips=await repository.slips();if(actor.role==='Manager'){const employees=await repository.employees(),ids=new Set(employees.filter(e=>e.departmentId===actor.departmentId).map(e=>String(e.id)));return slips.filter(s=>ids.has(String(s.employeeId)));}return slips;}
  async slip(id:string,actor:Actor){const slips=await this.slips(actor),slip=slips.find(s=>s.id===id);if(!slip)throw fail(404,'NOT_FOUND','Salary slip not found');return slip;}
 }
