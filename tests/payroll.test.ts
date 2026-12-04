@@ -64,5 +64,8 @@ describe('Attendance calculations used by payroll preview',()=>{
   expect(clockMinutes('07:15 PM')).toBe(1155);
   expect(clockMinutes('18:00')).toBe(1080);
   expect(clockMinutes('bad')).toBeNull();
+  expect(clockMinutes('00:30 AM')).toBeNull();
+  expect(clockMinutes('13:30 PM')).toBeNull();
+  expect(clockMinutes('24:00')).toBeNull();
  });
 });
