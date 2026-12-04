@@ -11,6 +11,7 @@ import { auditMutation } from '../middleware/audit';
 import { authorize, authorizeRow } from '../middleware/authorize';
 import { DexieRepository } from '../repositories/dexieRepository';
 import { employeeSchema } from '../../shared/schemas';
+import { phase2Handlers } from './phase2Handlers';
 
 const error = (e: unknown, id: string) => {
   const value = e as Error & { status?: number; code?: string; fields?: Record<string,string> };
@@ -18,6 +19,7 @@ const error = (e: unknown, id: string) => {
 };
 const ok = (data: unknown, status=200) => HttpResponse.json({data},{status});
 export const handlers = [
+  ...phase2Handlers,
   http.post('/api/v1/auth/login', async ({request}) => {
     const id=requestId();
     try {
