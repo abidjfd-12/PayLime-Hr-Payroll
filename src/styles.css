@@ -23,3 +23,10 @@ html{scroll-behavior:smooth}body{color:var(--text-primary)}button,a,input,select
 .light .topbar{background:#fff}.light .app{background:var(--bg)}.light .mobile-head{color:var(--text-primary)}.light .card{background:var(--surface);border-color:var(--line)}.light .btn.ghost{color:var(--text-primary)}.light .person-row{color:var(--text-primary)}.light .search input{color:var(--text-primary)}.light .auth .card{background:#fff}.light .auth input{background:var(--surface2);color:var(--text-primary)}.light .empty b{color:var(--text-primary)}.light .avatar-stack .avatar{border-color:var(--surface)}
 @media(max-width:767px){.toast{top:14px;bottom:auto;max-width:calc(100vw - 32px);white-space:normal}.auth .card{padding:24px}.otp{gap:5px}.otp input{font-size:19px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+
+.topbar{height:48px}.btn{height:44px}.card{border-radius:28px}main .page{animation:pageEnter .24s cubic-bezier(.2,.8,.2,1)}@keyframes pageEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.progress i{transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.mobile-userdrop{display:none}
+@media(max-width:767px){.mobile-head{position:relative}.mobile-greeting{border:0;background:transparent;color:inherit;text-align:left;padding:0;display:flex;align-items:center;gap:10px}.mobile-greeting div{display:grid;gap:2px}.mobile-userdrop{display:grid;position:absolute;z-index:15;top:48px;left:0;min-width:190px;background:#fff;color:#142014;padding:10px;border-radius:18px;box-shadow:0 12px 32px #0005;gap:3px}.mobile-userdrop small{padding:8px;color:#73806f}.mobile-userdrop button,.mobile-userdrop a{display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;background:transparent;color:inherit;text-decoration:none;text-align:left;font-size:12px}.mobile-userdrop button:hover,.mobile-userdrop a:hover{background:#eff3e7}.mobile-userdrop svg{width:15px}.light .mobile-userdrop{background:#fff;color:#142014}}
+@media(prefers-reduced-motion:reduce){main .page{animation:none}.progress i{transition:none}}
