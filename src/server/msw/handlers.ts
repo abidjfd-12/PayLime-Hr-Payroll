@@ -50,7 +50,7 @@ export const handlers = [
     try {
       await simulateLatency(); injectFailure();
       const actor=await requireActor(request),resource=String(params.resource);
-      const modules:Record<string,ModuleName>={employees:'people',employee_documents:'people',employee_bank_accounts:'people',departments:'departments',designations:'departments',shifts:'attendance',shift_assignments:'attendance',holidays:'attendance',attendance_records:'attendance',leave_requests:'leave',notifications:'notifications',payroll_runs:'payroll',payroll_items:'payroll',loans:'finance',salary_slips:'slips',announcements:'records'};
+      const modules:Record<string,ModuleName>={employees:'people',employee_documents:'people',employee_bank_accounts:'people',departments:'departments',designations:'departments',shifts:'attendance',shift_assignments:'attendance',holidays:'attendance',attendance_records:'attendance',leave_types:'leave',leave_policies:'leave',leave_requests:'leave',notifications:'notifications',payroll_runs:'payroll',payroll_items:'payroll',loans:'finance',salary_slips:'slips',announcements:'records'};
       const module=modules[resource];if(!module)throw Object.assign(Error('Endpoint not found'),{status:404,code:'NOT_FOUND'});
       const action=request.method==='GET'?'view':request.method==='POST'?'create':request.method==='DELETE'?'delete':'edit';
       authorize(actor,module,action as any);
