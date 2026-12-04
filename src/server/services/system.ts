@@ -18,7 +18,7 @@ export class SystemService{
   for(const [key,value] of Object.entries(input)){if(typeof value!=='string'||!value.trim()||value.trim().length>300)throw fail(422,'INVALID_PROFILE_VALUE','Profile update values must be non-empty text under 300 characters');requested[key]=value.trim();}
   if(!Object.keys(requested).length)throw fail(422,'EMPTY_PROFILE_REQUEST','Enter at least one profile field to update');
   if(requested.name&&requested.name.length<2)throw fail(422,'INVALID_PROFILE_VALUE','Name must contain at least 2 characters');
-  if(requested.phone&&!/^03\\d{2}-?\\d{7}$/.test(requested.phone))throw fail(422,'INVALID_PROFILE_VALUE','Phone must use a valid Pakistan mobile format');
+  if(requested.phone&&!/^03\d{2}-?\d{7}$/.test(requested.phone))throw fail(422,'INVALID_PROFILE_VALUE','Phone must use a valid Pakistan mobile format');
   const existing=(await repository.list('profile_update_requests')).data.find(r=>r.employeeId===actor.employeeId&&r.status==='pending');
   if(existing)throw fail(409,'REQUEST_PENDING','You already have a pending profile update request');
   return repository.create('profile_update_requests',row('PROFILE-'+crypto.randomUUID(),{employeeId:actor.employeeId,requestedJson:requested,status:'pending'}));
@@ -42,10 +42,10 @@ export class SystemService{
   const type=String(input.type??input.recordType??'document');
   if(!['document','certificate','contract','promotion','warning','exit','other'].includes(type))throw fail(422,'INVALID_RECORD_TYPE','Unsupported employee record type');
   const effectiveDate=String(input.effectiveDate??input.issueDate??stamp().slice(0,10));
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(effectiveDate)||Number.isNaN(Date.parse(effectiveDate)))throw fail(422,'INVALID_DATE','A valid issue or effective date is required');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate)||Number.isNaN(Date.parse(effectiveDate)))throw fail(422,'INVALID_DATE','A valid issue or effective date is required');
   const details=input.details&&typeof input.details==='object'?input.details as Record<string,unknown>:{title:input.title,category:input.category,issueDate:input.issueDate,expiryDate:input.expiryDate};
   const expiryDate=String(details.expiryDate??input.expiryDate??'');
-  if(expiryDate&&(!/^\\d{4}-\\d{2}-\\d{2}$/.test(expiryDate)||Number.isNaN(Date.parse(expiryDate))))throw fail(422,'INVALID_DATE','Expiry date must be a valid YYYY-MM-DD date');
+  if(expiryDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)||Number.isNaN(Date.parse(expiryDate))))throw fail(422,'INVALID_DATE','Expiry date must be a valid YYYY-MM-DD date');
   if(actor.role==='Employee'&&type!=='document')throw fail(403,'FORBIDDEN','Employees may submit document records only');
   return repository.create('employee_records',row('ER-'+crypto.randomUUID(),{employeeId,type,effectiveDate,issueDate:effectiveDate,expiryDate:expiryDate||null,title:String(details.title??'Employee record').trim(),category:String(details.category??type),reason:String(input.reason??''),details,status:'active',createdBy:actor.userId}));
  }
@@ -62,7 +62,7 @@ export class SystemService{
   if(!['Super Admin','HR'].includes(actor.role))throw fail(403,'FORBIDDEN','Only HR and Super Admin can create KPI reviews');
   const employeeId=String(input.employeeId??''),employee=await repository.get('employees',employeeId),period=String(input.period??'');
   if(!employee)throw fail(404,'EMPLOYEE_NOT_FOUND','Employee not found');
-  if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(period))throw fail(422,'INVALID_PERIOD','KPI period must use YYYY-MM format');
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period))throw fail(422,'INVALID_PERIOD','KPI period must use YYYY-MM format');
   const score=Number(input.score);if(!Number.isFinite(score)||score<0||score>100)throw fail(422,'INVALID_SCORE','KPI score must be between 0 and 100');
   return repository.create('kpis',row('KPI-'+crypto.randomUUID(),{employeeId,period,score,category:String(input.category??'Overall'),notes:String(input.notes??''),reviewedBy:actor.userId}));
  }
