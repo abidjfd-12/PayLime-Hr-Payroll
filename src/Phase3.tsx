@@ -7,6 +7,7 @@ import {ConfirmDialog} from './components/shared';
 import {calculateSalary,defaultSalaryInputs,type SalaryInputs,type SalaryBreakdown} from './lib/payroll';
 import {deriveAttendanceMetrics,clockMinutes} from './lib/attendance';
 import {exportToCSV,exportToExcel,demoPdf} from './lib/shared';
+import {setSession} from './api/client';
 import {phase3Api,usePayrollRuns,useLoans,useSettlements,useSlips,useReport,useSystemSettings,useSystemNotifications,useSystemAudit,useAnnouncements,useRecruitment,useAssets,useExpenses} from './api/phase3';
 
 type Employee=typeof employeeSeed[number] & Record<string,any>;
