@@ -5,6 +5,7 @@ import {FinanceService}from'./finance';
 import type{Actor,BaseRecord}from'../../shared/types';
 const accountant:Actor={userId:'USR-ACC',name:'Accounts',role:'Accountant'};
 const employee:Actor={userId:'USR-EMP',name:'Employee',role:'Employee',employeeId:'EMP-1'};
+const hr:Actor={userId:'USR-HR',name:'HR',role:'HR'};
 const row=(id:string,fields:Record<string,unknown>={}):BaseRecord=>({id,version:1,createdAt:'2026-01-01T00:00:00.000Z',updatedAt:'2026-01-01T00:00:00.000Z',createdBy:'test',updatedBy:'test',deletedAt:null,...fields});
 const service=new FinanceService();
 beforeEach(async()=>{await db.delete();await db.open();await db.tableFor('employees').add(row('EMP-1',{name:'Test Employee',salary:90000,status:'active',departmentId:'DEP-A'}));});
@@ -27,6 +28,14 @@ describe('Phase 3 finance workflows',()=>{
   expect(approved.status).toBe('approved');
   expect((await db.tableFor('loans').get(String(loan.id)))?.outstanding).toBe(0);
   expect(await db.tableFor('loan_installments').where('settlementId').equals(String(settlement.id)).count()).toBe(1);
+ });
+ it('allows HR to update only the HR clearance item',async()=>{
+  const settlement=await service.calculateSettlement({employeeId:'EMP-1',pendingSalaryDays:5},accountant);
+  const rows=await service.clearance(String(settlement.id),hr);
+  expect(rows).toHaveLength(1);expect(rows[0].department).toBe('HR');
+  await service.updateClearance(String(rows[0].id),{status:'cleared'},hr);
+  const finance=(await service.clearance(String(settlement.id),accountant)).find(x=>x.department==='Finance');
+  await expect(service.updateClearance(String(finance?.id),{status:'cleared'},hr)).rejects.toMatchObject({status:403,code:'ROW_SCOPE_DENIED'});
  });
  it('scopes employee expense claims to the signed-in employee',async()=>{
   const own=await service.createExpense({employeeId:'EMP-OTHER',amount:1500,category:'Travel'},employee);
