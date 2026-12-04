@@ -20,6 +20,8 @@ function ScopedModule({module,children}:{module:ModuleName;children:ReactElement
  const own=employees.find((e:any)=>e.id===user?.employeeId),department=user?.department||own?.department;
  if(role!=='Employee'&&role!=='Manager'&&!(role==='Accountant'&&module==='people'))return children;
  if(role==='Employee'&&!['attendance','leave','slips'].includes(module))return children;
+ if(role==='Employee'&&module==='slips')return children;
+ if(role==='Manager'&&['dashboard','reports','slips'].includes(module))return children;
  if(role==='Manager'&&!['dashboard','people','departments','attendance','leave','reports'].includes(module))return children;
  if(role==='Accountant'&&module!=='people')return children;
  let title='My records',rows:any[]=[];
