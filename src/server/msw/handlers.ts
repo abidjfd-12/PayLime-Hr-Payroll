@@ -64,7 +64,7 @@ export const handlers = [
       if(!recordId)throw Object.assign(Error('Record id required'),{status:400});
       const old=await table.get(recordId);if(!old||old.deletedAt)throw Object.assign(Error('Record not found'),{status:404});
       if(request.method==='DELETE'){await table.put({...old,deletedAt:new Date().toISOString(),version:Number(old.version)+1,updatedBy:actor.userId});return ok({id:recordId,deleted:true});}
-      const version=Number(request.headers.get('if-match')?.replaceAll('"','')||0);if(version!==Number(old.version))throw Object.assign(Error('Record version conflict'),{status:409,code:'VERSION_CONFLICT'});
+      const version=Number(request.headers.get('if-match')?.replace(/"/g,'')||0);if(version!==Number(old.version))throw Object.assign(Error('Record version conflict'),{status:409,code:'VERSION_CONFLICT'});
       const patch=await request.json() as Record<string,unknown>;for(const key of ['id','createdAt','createdBy','version'])delete patch[key];
       const next={...old,...patch,version:version+1,updatedAt:new Date().toISOString(),updatedBy:actor.userId};await table.put(next);return ok(next);
     } catch(e){return error(e,id);}
