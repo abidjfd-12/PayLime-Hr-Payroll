@@ -9,6 +9,7 @@ import type { ModuleName, Actor } from '../../shared/types';
 import { auditMutation } from '../middleware/audit';
 import { authorize, authorizeRow } from '../middleware/authorize';
 import { phase2Handlers } from './phase2Handlers';
+import { phase3Handlers } from './phase3Handlers';
 import { ResourceService } from '../services/resource';
 const resourceService=new ResourceService();
 
@@ -18,6 +19,7 @@ const error = (e: unknown, id: string) => {
 };
 const ok = (data: unknown, status=200) => HttpResponse.json({data},{status});
 export const handlers = [
+  ...phase3Handlers,
   ...phase2Handlers,
   http.post('*/api/v1/auth/login', async ({request}) => {
     const id=requestId();
