@@ -26,6 +26,7 @@ export const phase2Api={
  createEmployee:(body:unknown)=>api.post<any>('/employees',body),
  updateEmployee:(id:string,body:unknown,version:number)=>api.patch<any>('/employees/'+encodeURIComponent(id),body,version),
  archiveEmployee:(id:string)=>api.delete<any>('/employees/'+encodeURIComponent(id)),
+ reinstateEmployee:(id:string)=>api.post<any>('/employees/'+encodeURIComponent(id)+'/reinstate',{}),
  exitEmployee:(id:string,body:unknown,version:number)=>api.post<any>('/employees/'+encodeURIComponent(id)+'/exit',body,version),
  importEmployees:(rows:unknown[])=>api.post<any>('/employees/import',{rows}),
  exportEmployees:()=>api.get<any>('/employees/export'),
