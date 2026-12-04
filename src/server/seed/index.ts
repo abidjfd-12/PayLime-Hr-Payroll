@@ -31,3 +31,4 @@ export async function seedDemoData(){
   for(const[id,title,body]of [['ANN-001','December payroll timeline','Please review your attendance before payroll processing.'],['ANN-002','Winter office schedule','The standard office shift remains 9 AM to 6 PM.'],['ANN-003','Benefits reminder','Review your leave balances in the employee portal.']] as const)await announcements.add(row(id,{title,body,status:'published',publishedAt:'2026-12-01'}));
  });
 }
+export async function resetDemoData(){await db.delete();await db.open();await seedDemoData();return{reset:true,employees:await db.tableFor('employees').count(),departments:await db.tableFor('departments').count()};}

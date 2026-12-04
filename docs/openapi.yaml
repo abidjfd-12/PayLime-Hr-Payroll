@@ -185,3 +185,5 @@ paths:
     get: {responses: {'200': {description: JSON demo backup}}}
   /system/import:
     post: {responses: {'200': {description: Demo backup restored}}}
+  /system/reset-demo-data:
+    post: {responses: {'200': {description: Demo data reset and seeded}, '403': {description: Super Admin only}}}

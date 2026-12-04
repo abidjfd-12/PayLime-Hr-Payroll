@@ -41,6 +41,7 @@ export const handlers = [
   http.post('/api/v1/auth/forgot-password', async ({request}) => {const body=await request.json() as {email?:string};return ok(await createPasswordReset(String(body.email??'')));}),
   http.post('/api/v1/auth/reset-password', async ({request}) => {const id=requestId();try{const body=await request.json() as {email:string;token:string;password:string};return ok(await resetPassword(body.email,body.token,body.password));}catch(e){return error(e,id);}}),
   http.post('/api/v1/auth/change-password', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);const body=await request.json() as {currentPassword:string;newPassword:string};return ok(await changePassword(actor.userId,body.currentPassword,body.newPassword));}catch(e){return error(e,id);}}),
+  http.post('/api/v1/system/reset-demo-data',async({request})=>{const id=requestId();try{const actor=await requireActor(request);if(actor.role!=='Super Admin')throw Object.assign(Error('Only Super Admin can reset demo data'),{status:403,code:'FORBIDDEN'});const result=await resetDemoData();return ok(result);}catch(e){return error(e,id);}}),
   http.all('/api/v1/:resource/:id?', async ({request,params}) => {
     const id=requestId();
     try {
