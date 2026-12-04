@@ -3,7 +3,7 @@ import { resetDemoData } from '../seed';
 import { requireActor } from '../middleware/auth';
 import { requestId, simulateLatency, checkLoginRateLimit, injectFailure } from '../middleware/pipeline';
 import { createDemoToken, verifyAccessToken } from '../security/jwt';
-import { authenticate, changePassword, createPasswordReset, resetPassword, getCurrentUser, getSessions, getLoginHistory, issueSession, revokeSession } from '../services/auth';
+import { authenticate, changePassword, createPasswordReset, resetPassword, getCurrentUser, getSessions, getLoginHistory, issueSession, revokeSession, isSessionActive } from '../services/auth';
 import { loginSchema } from '../../shared/schemas';
 import { can } from '../../shared/permissions';
 import type { ModuleName } from '../../shared/types';
@@ -33,7 +33,7 @@ export const handlers = [
   }),
   http.post('*/api/v1/auth/refresh', async ({request}) => {
     const id=requestId();
-    try { const body=await request.json() as {refreshToken?:string}; const actor=body.refreshToken?await verifyAccessToken(body.refreshToken,'refresh'):null; if(!actor) throw Object.assign(Error('Refresh token expired'),{status:401,code:'UNAUTHORIZED'}); return ok({accessToken:createDemoToken(actor,30,'access'),expiresIn:1800}); }
+    try { const body=await request.json() as {refreshToken?:string}; const actor=body.refreshToken?await verifyAccessToken(body.refreshToken,'refresh'):null; if(!actor||!(await isSessionActive(actor))) throw Object.assign(Error('Refresh token expired or session revoked'),{status:401,code:'UNAUTHORIZED'}); return ok({accessToken:createDemoToken(actor,30,'access'),expiresIn:1800}); }
     catch(e){return error(e,id);}
   }),
   http.post('*/api/v1/auth/logout', async ({request}) => {const id=requestId();try{const actor=await requireActor(request);return ok(await revokeSession(actor));}catch(e){return error(e,id);}}),
