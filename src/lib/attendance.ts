@@ -2,7 +2,7 @@ export type AttendanceLike={employeeId:string;date:string;status?:string;checkIn
 export type LeaveLike={employeeId:string;startDate?:string;endDate?:string;status?:string;type?:string};
 export type AttendanceMetrics={workingDays:number;payableDays:number;absentDays:number;halfDays:number;lateMinutes:number;overtimeHours:number;unpaidLeaveDays:number};
 export function clockMinutes(value?:string):number|null{
-  const match=String(value||'').trim().match(/^(\d{1,2}):(\d{2})(?:\\s*(AM|PM))?$/i);
+  const match=String(value||'').trim().match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
   if(!match)return null;
   let hour=Number(match[1]);const minute=Number(match[2]);const meridiem=(match[3]||'').toUpperCase();
   if(minute>59||hour> (meridiem?12:23)||hour<0)return null;
