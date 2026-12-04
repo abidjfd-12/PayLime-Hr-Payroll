@@ -24,6 +24,7 @@ export class PayrollRepository {
       if(!['draft','preview'].includes(String(run.status)))throw Object.assign(Error('Payment method is read-only after payroll approval'),{status:409,code:'PAYROLL_READ_ONLY'});
       const item=await rows('payroll_items').where('[payrollRunId+employeeId]').equals([id,employeeId]).first();
       if(!item||item.deletedAt)throw Object.assign(Error('Payroll employee not found'),{status:404,code:'NOT_FOUND'});
+      if(['approved','locked'].includes(String(item.status)))throw Object.assign(Error('Approved employee payroll is read-only'),{status:409,code:'PAYROLL_READ_ONLY'});
       const updated={...item,paymentMethod,version:Number(item.version??1)+1,updatedAt:stamp(),updatedBy:actorId};
       await rows('payroll_items').put(updated);return updated;
     });
