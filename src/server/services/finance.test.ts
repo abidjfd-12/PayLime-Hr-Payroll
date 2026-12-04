@@ -40,6 +40,11 @@ describe('Phase 3 finance workflows',()=>{
   const finance=(await service.clearance(String(settlement.id),accountant)).find(x=>x.department==='Finance');
   await expect(service.updateClearance(String(finance?.id),{status:'cleared'},hr)).rejects.toMatchObject({status:403,code:'ROW_SCOPE_DENIED'});
  });
+ it('allows HR to submit and view expense claims but not approve them',async()=>{
+  const claim=await service.createExpense({employeeId:'EMP-1',amount:2500,category:'Office'},hr);
+  expect((await service.expenses(hr)).map(x=>x.id)).toContain(claim.id);
+  await expect(service.reviewExpense(String(claim.id),{status:'approved'},hr)).rejects.toMatchObject({status:403,code:'FORBIDDEN'});
+ });
  it('scopes employee expense claims to the signed-in employee',async()=>{
   const own=await service.createExpense({employeeId:'EMP-OTHER',amount:1500,category:'Travel'},employee);
   expect(own.employeeId).toBe('EMP-1');
