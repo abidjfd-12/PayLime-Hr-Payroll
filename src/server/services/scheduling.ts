@@ -15,6 +15,7 @@ export class SchedulingService {
     assertAdmin(actor);
     const parsed=shiftSchema.safeParse(input);
     if(!parsed.success) throw Object.assign(Error('Shift details are invalid'),{status:422,code:'VALIDATION_ERROR',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message]))});
+    if(parsed.data.startTime===parsed.data.endTime) throw Object.assign(Error('Shift start and end times must differ'),{status:422,code:'VALIDATION_ERROR',fields:{endTime:'Shift start and end times must differ'}});
     const existing=await db.tableFor('shifts').where('name').equals(parsed.data.name).filter(r=>!r.deletedAt).first();
     if(existing) throw fail(409,'DUPLICATE_SHIFT','A shift with this name already exists');
     return shifts.create({id:crypto.randomUUID(),...parsed.data,version:1,createdAt:stamp(),updatedAt:stamp(),createdBy:actor.userId,updatedBy:actor.userId,deletedAt:null} as BaseRecord);
@@ -24,6 +25,7 @@ export class SchedulingService {
     const parsed=shiftSchema.partial().safeParse(input);
     if(!parsed.success) throw Object.assign(Error('Shift details are invalid'),{status:422,code:'VALIDATION_ERROR',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message]))});
     const current=await shifts.get(id); if(!current) throw fail(404,'NOT_FOUND','Shift not found');
+    const startTime=String(parsed.data.startTime??current.startTime??''),endTime=String(parsed.data.endTime??current.endTime??'');if(startTime&&endTime&&startTime===endTime)throw Object.assign(Error('Shift start and end times must differ'),{status:422,code:'VALIDATION_ERROR',fields:{endTime:'Shift start and end times must differ'}});
     if(parsed.data.name && parsed.data.name!==current.name){const duplicate=await db.tableFor('shifts').where('name').equals(parsed.data.name).filter(r=>!r.deletedAt).first();if(duplicate&&duplicate.id!==id)throw fail(409,'DUPLICATE_SHIFT','A shift with this name already exists');}
     return shifts.update(id,{...parsed.data,updatedBy:actor.userId},version);
   }
