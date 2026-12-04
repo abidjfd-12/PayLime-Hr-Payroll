@@ -150,15 +150,14 @@ The existing UI and Prompt 2 client workflows are retained. A browser-only backe
 - TanStack Query client, typed API client, MSW startup and a hidden `/api-docs` page.
 - Schema, ERD, architecture and OpenAPI documentation under `docs/`, including the persistent demo session table.
 
-This is not yet a completed Prompt 3 backend. This remains a browser-only mock server, not a production security boundary. The API middleware chain is reusable and ordered; the phase-specific services and UI migration are tracked separately.
+Prompt 3 overall remains in progress until Phase 2 and Phase 3 are approved. **Phase 1 is complete.** This remains a browser-only mock server, not a production security boundary. The reusable middleware pipeline is ordered and tested; domain-specific service work and UI migration remain separate phase gates.
 
 
-## Prompt 3 — phase completion gate
-- [x] **Phase 1 — Architecture, database, auth and security.** Versioned Dexie schema for all HR/payroll entities plus revocable sessions; shared TypeScript types, Zod schemas, permission matrix and framework-free payroll/attendance/leave engines; repository interfaces and Dexie adapters; auth service/repository; distinct access, refresh and 2FA challenge tokens; password hashing; login history; refresh/logout/session revocation; rate limiting; latency/failure controls; reusable ordered middleware pipeline; row-scope authorization; optimistic concurrency; soft deletion; audit/notification writer; deterministic 45-employee Pakistani seed; OpenAPI viewer; Postgres-ready schema and ERD.
+- [x] **Phase 1 — Architecture, database, auth and security.** Four-version Dexie schema for all HR/payroll entities plus revocable sessions and normalized role foreign keys; shared TypeScript types, Zod schemas, permission matrix and framework-free payroll/attendance/leave engines; repository interfaces and Dexie adapters; service base and resource service; auth service/repository; distinct access, refresh and 2FA challenge tokens; password hashing; login history; refresh/logout/session revocation; rate limiting; latency/failure controls; reusable ordered middleware pipeline; row-scope authorization; optimistic concurrency; soft deletion; audit/notification repository; deterministic 45-employee Pakistani seed; OpenAPI viewer; Postgres-ready schema and ERD.
 - [ ] **Phase 2 — People, attendance and leave services.** Implementation exists but remains in progress and is not approved.
 - [ ] **Phase 3 — Payroll, finance, reports, system and UI migration.** Not approved.
 
-Phase 1 verification is being rerun on the current `main` commit. Tests now cover token-purpose separation, revocable sessions, auth flows, seed cardinality/permission rows, Dexie pagination/version conflicts/soft deletion and middleware order. This remains a browser mock backend and is not production authentication or authorization.
+Phase 1 verification: GitHub Actions [run #183](https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47291670430) passed `npm install`, `npm run build`, and `npm test` (7 test files, 46 tests passed) on commit `44ba48f91f3dc42f1eebdd2f67ba81f674f1253f`. Coverage includes access/refresh/2FA token separation, session revocation, password flows, login rate limiting, offline failure injection, request middleware ordering/error mapping, v3→v4 Dexie migration, 45-employee seed cardinality, permission rows, pagination, optimistic concurrency and soft deletion. This remains a browser mock backend and is not production authentication or authorization.
 
 ## Prompt 3 — Phase 2 implementation (in progress)
 People, Attendance and Leave service modules now include:
