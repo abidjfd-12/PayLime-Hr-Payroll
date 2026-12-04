@@ -51,6 +51,7 @@ export class PayrollService {
   for(const item of items)item.payrollRunId=runId;
   const result=await repository.createRun(run,items);return{...result.run,items:result.items};
  }
+ async updatePaymentMethod(id:string,employeeId:string,paymentMethod:string,actor:Actor){canPayroll(actor);if(!['Bank','Cash'].includes(paymentMethod))throw fail(422,'INVALID_PAYMENT_METHOD','Payment method must be Bank or Cash');return repository.updatePaymentMethod(id,employeeId,paymentMethod as 'Bank'|'Cash',actor.userId);}
  async approveItem(id:string,employeeId:string,actor:Actor){canPayroll(actor);return repository.approveItem(id,employeeId,actor.userId);}
  async approve(id:string,actor:Actor){canPayroll(actor);const result=await repository.approveRun(id,actor.userId);return{...result,items:await repository.getItems(id)};}
  async lock(id:string,actor:Actor){canPayroll(actor);const result=await repository.lockRun(id,actor.userId);return{...result,items:await repository.getItems(id)};}
