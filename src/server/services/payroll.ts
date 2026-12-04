@@ -24,7 +24,7 @@ export class PayrollService {
   const weeklyOffDays=Array.isArray(payrollSettings.weeklyOffDays)?payrollSettings.weeklyOffDays:[0,6];
   const holidays=await repository.holidays(start,end),holidaySet=new Set(holidays.map(h=>String(h.date)));
   const allDays=dayRange(start,end),workDays=allDays.filter(d=>!weeklyOffDays.includes(new Date(d+'T12:00:00').getDay())&&!holidaySet.has(d));
-  const today=stamp().slice(0,10),now=new Date(),shiftEnd=String(payrollSettings.shift?.end??'18:00').split(':').map(Number),beforeShiftEnd=now.getHours()*60+now.getMinutes()<shiftEnd[0]*60+(shiftEnd[1]??0),yesterday=new Date(now);yesterday.setDate(yesterday.getDate()-1);const cutoffDate=period===today.slice(0,7)&&beforeShiftEnd?iso(yesterday):period<today.slice(0,7)?end:today;const employees=await repository.employees(),items:BaseRecord[]=[];
+  const today=stamp().slice(0,10),now=new Date(),shiftEnd=String(payrollSettings.shift?.end??attendanceSettings.shift?.end??'18:00').split(':').map(Number),beforeShiftEnd=now.getHours()*60+now.getMinutes()<shiftEnd[0]*60+(shiftEnd[1]??0),yesterday=new Date(now);yesterday.setDate(yesterday.getDate()-1);const cutoffDate=period===today.slice(0,7)&&beforeShiftEnd?iso(yesterday):period<today.slice(0,7)?end:today;const employees=await repository.employees(),items:BaseRecord[]=[];
   for(const employee of employees){
    const status=String(employee.status??'active').toLowerCase();if(['resigned','terminated','archived'].includes(status)&&String(employee.exitDate??'9999-12-31')<start)continue;
    const joinDate=String(employee.joinDate??start),exitDate=String(employee.exitDate??end),eligible=workDays.filter(d=>d>=joinDate&&d<=exitDate);
