@@ -276,6 +276,12 @@ paths:
   /kpis:
     get: {responses: {'200': {description: KPI scorecards scoped to role and department}}}
     post: {responses: {'201': {description: Employee KPI review created}, '422': {$ref: '#/components/responses/Invalid}}}
+  /payroll/runs/{id}/items/{employeeId}/payment-method:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string}}
+      - {in: path, name: employeeId, required: true, schema: {type: string}}
+    patch:
+      responses: {'200': {description: Payment method saved before approval}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Invalid}}
   /payroll/runs/{id}/items/{employeeId}/approve:
     parameters:
       - {in: path, name: id, required: true, schema: {type: string}}
