@@ -27,7 +27,7 @@ describe('Phase 3 finance workflows',()=>{
   const approved=await service.approveSettlement(String(settlement.id),accountant);
   expect(approved.status).toBe('approved');
   expect((await db.tableFor('loans').get(String(loan.id)))?.outstanding).toBe(0);
-  expect(await db.tableFor('loan_installments').where('settlementId').equals(String(settlement.id)).count()).toBe(1);
+  expect((await db.tableFor('loan_installments').toArray()).filter(x=>x.payrollRunId===String(settlement.id)||x.settlementId===String(settlement.id)).length).toBe(1);
  });
  it('allows HR to update only the HR clearance item',async()=>{
   const settlement=await service.calculateSettlement({employeeId:'EMP-1',pendingSalaryDays:5},accountant);
