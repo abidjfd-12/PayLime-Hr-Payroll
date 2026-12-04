@@ -16,7 +16,7 @@ export class PayrollService {
  async list(actor:Actor){canPayroll(actor);return(await repository.listRuns()).data;}
  async get(id:string,actor:Actor){canPayroll(actor);const run=await repository.getRun(id);if(!run)throw fail(404,'NOT_FOUND','Payroll run not found');return{...run,items:await repository.getItems(id)};}
  async preview(period:string,idempotencyKey:string|undefined,actor:Actor){
-  canPayroll(actor);if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(period))throw fail(422,'INVALID_PERIOD','Period must use YYYY-MM format');
+  canPayroll(actor);if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period))throw fail(422,'INVALID_PERIOD','Period must use YYYY-MM format');
   if(idempotencyKey){const previous=await repository.findRunByIdempotencyKey(idempotencyKey);if(previous)return{...previous,items:await repository.getItems(String(previous.id))};}if(await repository.findRunByPeriod(period))throw fail(409,'PAYROLL_PERIOD_EXISTS','A payroll run already exists for this period');
   const [year,month]=period.split('-').map(Number),start=iso(date(year,month-1,1)),end=iso(date(year,month,0)),settings=await repository.settings();
   const payrollSettings=getSetting(settings,'payroll',{taxSlabs:defaultSlabs,providentFundPercent:5,eobiAmount:370,weeklyOffDays:[0,6],graceMinutes:10,shift:{end:'18:00'}});
