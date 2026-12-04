@@ -29,6 +29,18 @@ describe('Phase 3 system and self-service workflows',()=>{
   const saved=await db.tableFor('employees').get('EMP-1');
   expect(saved?.name).toBe('Updated Name');expect(saved?.phone).toBe('0311-1111111');expect(saved?.salary).toBeUndefined();
  });
+ it('stores KPI scorecards and scopes manager and employee reads',async()=>{
+  await db.tableFor('employees').bulkAdd([row('EMP-3',{name:'Other',departmentId:'DEP-B'} )]);
+  await service.createKpi({employeeId:'EMP-1',period:'2026-12',score:92,category:'Quality'},hr);
+  await service.createKpi({employeeId:'EMP-3',period:'2026-12',score:75,category:'Teamwork'},hr);
+  expect((await service.kpis('2026-12',manager)).map(x=>x.employeeId)).toEqual(['EMP-1']);
+  expect((await service.kpis('2026-12',employee)).map(x=>x.employeeId)).toEqual(['EMP-1']);
+  await expect(service.createKpi({employeeId:'EMP-1',period:'2026-12',score:101},hr)).rejects.toMatchObject({status:422,code:'INVALID_SCORE'});
+ });
+ it('rejects unsupported and malformed self-service profile fields',async()=>{
+  await expect(service.requestProfileChange({salary:100000},employee)).rejects.toMatchObject({status:422,code:'INVALID_PROFILE_FIELD'});
+  await expect(service.requestProfileChange({phone:'not-a-phone'},employee)).rejects.toMatchObject({status:422,code:'INVALID_PROFILE_VALUE'});
+ });
  it('restricts payroll settings from HR and supports Super Admin backup restore without exporting password hashes',async()=>{
   await db.tableFor('users').add(row('USR-ADMIN',{email:'admin@example.test',passwordHash:'secret-hash',role:'Super Admin'}));
   await expect(service.updateSettings({payroll:{eobiAmount:500}},hr)).rejects.toMatchObject({status:403,code:'FORBIDDEN'});
