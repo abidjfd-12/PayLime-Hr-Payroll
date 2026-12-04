@@ -49,10 +49,11 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - `.env.example` — future API URL placeholder
 
 ## Included screens
-- Dashboard: workforce KPIs, payroll methods, attendance trend, department headcount, pending requests, new joiners and payroll cost
-- People: 40-person directory, search, master-detail profile, employment and compensation summary
-- Attendance: monthly heatmap, status legend, summary, shift roster, correction queue and check-in preview
-- Leave: leave balances, team calendar and approval queue
+- Dashboard: three workforce KPIs, payroll methods, attendance area chart, department headcount bars, pending request tabs, new joiners, payroll cost and turnover trends; employee role has a separate net-pay home
+- People: 40-person searchable/filterable directory, responsive master-detail profiles, Profile / Employment / Documents / Bank / History tabs, salary breakdown, add/edit employee modal and visual CSV/Excel import dialog
+- Departments & roles: department cards, reporting org chart, role member counts and permission summaries
+- Attendance: monthly heatmap with icon-labelled legend, department-filtered attendance register, daily summary, shift roster, correction approval queue and mobile check-in/GPS preview
+- Leave: annual/casual/sick leave balance rings, team availability calendar, pending/approved/declined approval queue and apply-leave form
 - Payroll: Preview / Approve / Lock stepper, payroll register, employee detail, bank export entry point, loans and settlements
 - Salary slips: payslip preview, earnings, deductions, net pay, PDF and WhatsApp action placeholders
 - Reports: payroll, attendance, headcount and leave metrics with export placeholders
@@ -63,14 +64,17 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 
 ## Phase checklist
 - [x] Phase 1 — Foundation, shell, auth UI, design tokens, reusable components, role navigation and mock data (production build verified)
-- [ ] Phase 2 — Dashboard, people, attendance and leave (implementation in progress; final build and QA pending)
+- [x] Phase 2 — Dashboard, people, departments/roles, attendance and leave (GitHub Actions production build passed)
 - [ ] Phase 3 — Existing screens remain unapproved; awaiting explicit user authorization before any Phase 3 work
 
 ## Build automation
-A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. GitHub Actions runs `npm install` and `npm run build` on pushes and pull requests to `main`. Verified successful production build: run #28 for commit `5e1390446ec69c814535ab4058c51923a01d6f0b`.
+A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. Phase 1 build: run #28. Phase 2 build: run #49 for commit `a291c480568271e152aeef75fd922585c81a8847` (npm install ✓, npm run build ✓).
 
 ## Phase gate
-Phase 1 is complete. Phase 2 is now authorized and in progress. Phase 3 remains unapproved and must not begin until the user explicitly authorizes it.
+Phase 1 and Phase 2 are complete. Phase 3 remains unapproved and must not begin until the user explicitly authorizes it.
+
+## Phase 2 interaction notes
+Employee create/edit, directory filters, leave application/approval, attendance correction review, check-in preview and dashboard request approvals update local React state only. Import, GPS, payroll approval and other integrations remain visual demonstrations. Responsive layouts are implemented for desktop, tablet and mobile; no backend or production data service is connected.
 
 ## Prototype limitations
 - Role switcher changes navigation preview only; it is not authorization.
