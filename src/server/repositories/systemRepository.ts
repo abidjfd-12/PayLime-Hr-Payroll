@@ -1,0 +1,14 @@
+import type { BaseRecord, TableName } from '../../shared/types';
+import { db } from '../db/database';
+import { DexieRepository } from './dexieRepository';
+const allowed:TableName[]=['roles','role_permissions','users','employees','departments','designations','shifts','shift_assignments','attendance_records','attendance_corrections','holidays','leave_types','leave_policies','leave_balances','leave_balance_ledger','leave_requests','salary_structures','salary_revisions','payroll_runs','payroll_items','payroll_adjustments','loans','loan_installments','final_settlements','salary_slips','employee_records','clearance_items','notifications','audit_logs','login_history','settings','announcements','profile_update_requests','recruitment_candidates','kpis','assets','asset_assignments','expense_claims','employee_documents','employee_bank_accounts','files'];
+export class SystemRepository{
+ private repo(name:TableName){return new DexieRepository(name);}
+ list(name:TableName){return this.repo(name).list({page:1,pageSize:100,sort:'-createdAt'});}
+ get(name:TableName,id:string){return this.repo(name).get(id);}
+ create(name:TableName,row:BaseRecord){return this.repo(name).create(row);}
+ update(name:TableName,id:string,patch:Partial<BaseRecord>,version:number){return this.repo(name).update(id,patch,version);}
+ remove(name:TableName,id:string,actorId:string){return this.repo(name).softDelete(id,actorId);}
+ async exportWorkspace(){const tables:Record<string,BaseRecord[]>={};for(const name of allowed){const rows=await db.tableFor(name).toArray();tables[name]=rows.filter(r=>!r.deletedAt||name==='users').map(r=>{const copy={...r};if(name==='users')delete copy.passwordHash;return copy;});}return{format:'paylime-demo-backup',version:1,exportedAt:new Date().toISOString(),tables};}
+ async importWorkspace(value:unknown){if(!value||typeof value!=='object'||(value as any).format!=='paylime-demo-backup'||(value as any).version!==1||!(value as any).tables||typeof (value as any).tables!=='object')throw Object.assign(Error('Backup file format is invalid'),{status:422,code:'INVALID_BACKUP'});const source=(value as any).tables as Record<string,unknown>;for(const key of Object.keys(source))if(!allowed.includes(key as TableName)||!Array.isArray(source[key]))throw Object.assign(Error('Backup contains an unsupported table'),{status:422,code:'INVALID_BACKUP'});await db.transaction('rw',allowed.map(n=>db.tableFor(n)),async()=>{for(const name of allowed){const incoming=source[name];if(!Array.isArray(incoming))continue;const safe=(incoming as BaseRecord[]).filter(r=>r&&typeof r.id==='string').map(r=>{const copy={...r};if(name==='users'&&!copy.passwordHash){const existing=undefined;delete copy.passwordHash;}return copy;});if(safe.length)await db.tableFor(name).bulkPut(safe);}});return{imported:true,tables:Object.keys(source).length};}
+}
