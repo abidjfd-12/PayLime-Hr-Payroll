@@ -1,0 +1,1 @@
+import type {Config} from 'tailwindcss';export default {content:['./index.html','./src/**/*.{ts,tsx}'],theme:{extend:{colors:{canvas:'var(--bg-canvas)',lime:'var(--accent-lime)'},fontFamily:{sans:['Plus Jakarta Sans','sans-serif']}}},plugins:[]} satisfies Config;
