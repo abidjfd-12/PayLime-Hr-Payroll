@@ -21,6 +21,8 @@ export const phase3Api={
  settings:()=>api.get<any>('/settings'),
  updateSettings:(body:unknown)=>apiRequest<any>('/settings',{method:'PATCH',body:JSON.stringify(body)}),
  notifications:()=>api.get<any>('/notifications'),
+ loginHistory:()=>api.get<any>('/auth/login-history'),
+ sessions:()=>api.get<any>('/auth/sessions'),
  markRead:(id:string)=>api.post<any>('/notifications/'+encodeURIComponent(id)+'/read',{}),
  audit:()=>api.get<any>('/audit_logs'),
  announcements:()=>api.get<any>('/announcements'),
@@ -49,6 +51,8 @@ export function useReport(type:string,period:string,departmentId?:string){return
 export function useSystemSettings(enabled=true){return useQuery({...q(['system','settings']),queryFn:phase3Api.settings,enabled});}
 export function useSystemNotifications(enabled=true){return useQuery({...q(['system','notifications']),queryFn:phase3Api.notifications,enabled});}
 export function useSystemAudit(enabled=true){return useQuery({...q(['system','audit']),queryFn:phase3Api.audit,enabled});}
+export function useLoginHistory(enabled=true){return useQuery({...q(['system','login-history']),queryFn:phase3Api.loginHistory,enabled});}
+export function useSessions(enabled=true){return useQuery({...q(['system','sessions']),queryFn:phase3Api.sessions,enabled});}
 export function useAnnouncements(enabled=true){return useQuery({...q(['system','announcements']),queryFn:phase3Api.announcements,enabled});}
 export function useRecruitment(enabled=true){return useQuery({...q(['system','recruitment']),queryFn:phase3Api.recruitment,enabled});}
 export function useAssets(enabled=true){return useQuery({...q(['system','assets']),queryFn:phase3Api.assets,enabled});}
