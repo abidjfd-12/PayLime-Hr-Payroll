@@ -1,14 +1,187 @@
 openapi: 3.1.0
-info: {title: PayLime Demo API, version: 1.0.0}
+info:
+  title: PayLime Demo REST API
+  version: 1.0.0
+  description: Browser-only MSW contract. Fake authentication and IndexedDB are not production security.
 servers: [{url: /api/v1}]
-components:
-  securitySchemes: {bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}}
-  schemas:
-    Error: {type: object, required: [error], properties: {error: {type: object, required: [code,message,requestId], properties: {code: {type: string}, message: {type: string}, fields: {type: object}, requestId: {type: string}}}}}
 security: [{bearerAuth: []}]
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: {type: string}
+            message: {type: string}
+            fields: {type: object, additionalProperties: {type: string}}
+            requestId: {type: string}
+    PageMeta:
+      type: object
+      required: [page, pageSize, total, totalPages]
+      properties:
+        page: {type: integer, minimum: 1}
+        pageSize: {type: integer, minimum: 1, maximum: 100}
+        total: {type: integer}
+        totalPages: {type: integer}
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string}
+    Employee:
+      type: object
+      required: [name, email, phone, cnic, departmentId, designationId, salary]
+      properties:
+        name: {type: string, minLength: 2}
+        email: {type: string, format: email}
+        phone: {type: string, pattern: '^03[0-9]{2}-?[0-9]{7}$'}
+        cnic: {type: string, pattern: '^[0-9]{5}-[0-9]{7}-[0-9]$'}
+        departmentId: {type: string}
+        designationId: {type: string}
+        salary: {type: integer, minimum: 0}
+        status: {type: string, enum: [active, probation, on_leave, resigned, terminated]}
+  responses:
+    Unauthorized: {description: Authentication required, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Forbidden: {description: Permission or row-scope denied, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Invalid: {description: Validation failed, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Conflict: {description: Conflict or optimistic version mismatch, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
 paths:
-  /auth/login: {post: {security: [], responses: {'200': {description: Tokens}, '401': {description: Invalid credentials}, '422': {description: Validation error}, '429': {description: Rate limited}}}}
-  /auth/refresh: {post: {security: [], responses: {'200': {description: Refreshed access token}, '401': {description: Invalid refresh token}}}}
-  /auth/me: {get: {responses: {'200': {description: Current user}, '401': {description: Unauthorized}}}}
-  /employees: {get: {responses: {'200': {description: Paginated employee list}}}, post: {responses: {'201': {description: Created}, '409': {description: Conflict}, '422': {description: Invalid fields}}}}
-  /employees/{id}: {get: {responses: {'200': {description: Employee}, '404': {description: Not found}}}, patch: {parameters: [{in: header, name: If-Match, required: true, schema: {type: integer}}], responses: {'200': {description: Updated}, '409': {description: Version conflict}}}, delete: {responses: {'200': {description: Soft deleted}}}}
+  /auth/login:
+    post:
+      security: []
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LoginRequest'}}}}
+      responses: {'200': {description: Access and refresh tokens or 2FA challenge}, '401': {description: Invalid credentials}, '422': {description: Invalid request}, '429': {description: Five failed attempts per minute}}
+  /auth/refresh:
+    post:
+      security: []
+      responses: {'200': {description: Rotated access token}, '401': {description: Refresh token expired}}
+  /auth/logout:
+    post:
+      responses: {'200': {description: Session ended}}
+  /auth/me:
+    get:
+      responses: {'200': {description: Current user}, '401': {$ref: '#/components/responses/Unauthorized'}}
+  /auth/change-password:
+    post:
+      responses: {'200': {description: Password changed}, '422': {description: Invalid current or new password}}
+  /auth/forgot-password:
+    post:
+      security: []
+      responses: {'200': {description: Demo reset token returned in response}}
+  /auth/reset-password:
+    post:
+      security: []
+      responses: {'200': {description: Password reset}, '422': {description: Invalid or expired token}}
+  /auth/2fa/verify:
+    post:
+      security: []
+      responses: {'200': {description: 2FA completed}, '401': {description: Challenge expired}, '422': {description: Invalid OTP}}
+  /auth/sessions:
+    get:
+      responses: {'200': {description: Current demo session list}}
+  /auth/login-history:
+    get:
+      responses: {'200': {description: Login history for current user}}
+  /employees:
+    get:
+      parameters:
+        - {in: query, name: page, schema: {type: integer, minimum: 1}}
+        - {in: query, name: pageSize, schema: {type: integer, minimum: 1, maximum: 100}}
+        - {in: query, name: search, schema: {type: string}}
+        - {in: query, name: sort, schema: {type: string}}
+        - {in: query, name: filter[status], schema: {type: string}}
+      responses: {'200': {description: Paginated employees}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}}
+    post:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Employee'}}}}
+      responses: {'201': {description: Employee created}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Invalid'}}
+  /employees/{id}:
+    parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+    get: {responses: {'200': {description: Employee}, '404': {description: Not found}}}
+    patch:
+      parameters: [{in: header, name: If-Match, required: true, schema: {type: integer}}]
+      responses: {'200': {description: Updated employee}, '400': {description: Missing If-Match}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Invalid}}
+    delete: {responses: {'200': {description: Employee soft deleted}, '404': {description: Not found}}}
+  /departments:
+    get: {responses: {'200': {description: Department list}}}
+    post: {responses: {'201': {description: Department created}}}
+  /departments/{id}:
+    get: {responses: {'200': {description: Department}}}
+    patch: {responses: {'200': {description: Department updated}, '409': {$ref: '#/components/responses/Conflict}}}
+    delete: {responses: {'200': {description: Department soft deleted}, '409': {description: Department still has employees}}}
+  /designations:
+    get: {responses: {'200': {description: Designation list}}}
+    post: {responses: {'201': {description: Designation created}}}
+  /attendance_records:
+    get: {responses: {'200': {description: Attendance list}}}
+    post: {responses: {'201': {description: Attendance entry created}}}
+  /attendance/check-in:
+    post: {responses: {'201': {description: Check-in recorded}, '409': {description: Already checked in}}}
+  /attendance/check-out:
+    post: {responses: {'200': {description: Check-out recorded}, '409': {description: No open check-in}}}
+  /attendance/summary:
+    get: {responses: {'200': {description: Monthly attendance metrics}}}
+  /attendance/heatmap:
+    get: {responses: {'200': {description: Attendance heatmap data}}}
+  /attendance/corrections:
+    get: {responses: {'200': {description: Correction requests}}}
+    post: {responses: {'201': {description: Correction requested}}}
+  /attendance/corrections/{id}/approve:
+    post: {responses: {'200': {description: Correction approved}}}
+  /attendance/corrections/{id}/reject:
+    post: {responses: {'200': {description: Correction rejected}}}
+  /leave_requests:
+    get: {responses: {'200': {description: Leave requests}}}
+    post: {responses: {'201': {description: Leave request created}, '422': {$ref: '#/components/responses/Invalid}}}
+  /leave_requests/{id}/approve:
+    post: {responses: {'200': {description: Approved atomically with balance and attendance updates}}}
+  /leave_requests/{id}/reject:
+    post: {responses: {'200': {description: Leave rejected}}}
+  /leave_requests/{id}/cancel:
+    post: {responses: {'200': {description: Leave cancelled}}}
+  /leave/balances:
+    get: {responses: {'200': {description: Derived leave balances and ledger}}}
+  /leave/team-availability:
+    get: {responses: {'200': {description: Team availability}}}
+  /payroll/runs:
+    get: {responses: {'200': {description: Payroll run list}}}
+    post: {responses: {'201': {description: Payroll preview created}, '409': {$ref: '#/components/responses/Conflict}}}
+  /payroll/runs/{id}:
+    get: {responses: {'200': {description: Payroll run detail}}}
+  /payroll/runs/{id}/approve:
+    post: {responses: {'200': {description: Payroll approved}}}
+  /payroll/runs/{id}/lock:
+    post: {responses: {'200': {description: Payroll locked atomically}}}
+  /payroll/runs/{id}/unlock:
+    post: {responses: {'200': {description: Payroll unlocked with reason}}}
+  /payroll/runs/{id}/adjustments:
+    patch: {responses: {'200': {description: Payroll adjustments updated}}}
+  /loans:
+    get: {responses: {'200': {description: Loans}}}
+    post: {responses: {'201': {description: Loan created}}}
+  /final_settlements:
+    get: {responses: {'200': {description: Settlements}}}
+    post: {responses: {'201': {description: Settlement calculated}}}
+  /slips:
+    get: {responses: {'200': {description: Salary slips; employee scope enforced}}}
+  /reports/{report}:
+    get: {responses: {'200': {description: Filtered report data}}}
+  /settings:
+    get: {responses: {'200': {description: Company and payroll settings}}}
+    patch: {responses: {'200': {description: Settings updated}}}
+  /notifications:
+    get: {responses: {'200': {description: Notification list}}}
+  /notifications/{id}/read:
+    post: {responses: {'200': {description: Notification marked read}}}
+  /audit_logs:
+    get: {responses: {'200': {description: Filtered audit history}}}
+  /system/export:
+    get: {responses: {'200': {description: JSON demo backup}}}
+  /system/import:
+    post: {responses: {'200': {description: Demo backup restored}}}
