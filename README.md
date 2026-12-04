@@ -26,13 +26,13 @@ Production build: `npm run build` then `npm run preview`.
 | Warning / danger / info | #FFB020 / #FF5C5C / #6EA8FF |
 | Card / inner / pill radius | 28px / 20px / 999px |
 
-Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`. Dark theme is default; the user menu includes a demo light-theme toggle.
+Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`. Dark theme is default; the user menu includes a light-theme toggle persisted in browser local storage.
 
 ## Folder map
 - `src/App.tsx` — routes, app shell, dashboard, people and demo auth
 - `src/Phase2.tsx` — attendance and leave
 - `src/Phase3.tsx` — payroll, salary slips, reports, employee portal and system settings
-- `src/components.tsx` — reusable UI primitives
+- `src/components.tsx` — reusable UI primitives (buttons, cards, stats, statuses, fields, avatars/stacks, tabs, notched tabs, filters, list/detail rows, progress, currency, charts, modal, toast, skeleton, empty/error states, OTP input)
 - `src/Styleguide.tsx` — hidden component showcase at `/styleguide`
 - `src/data.ts` — 40 Pakistani employee records, departments and sample requests
 - `src/styles.css` — design system and responsive styling
@@ -54,12 +54,12 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - Responsive desktop pill navigation and role-preview mobile bottom navigation
 
 ## Phase checklist
-- [x] Phase 1 — Foundation, shell, auth and mock data
-- [x] Phase 2 — Dashboard, people, attendance and leave
-- [x] Phase 3 — Payroll, records entry points, reports, portal, system and responsive polish
+- [ ] Phase 1 — Foundation, shell, auth and mock data (under final build verification)
+- [ ] Phase 2 — Existing screens are not approved; awaiting explicit user authorization before further work
+- [ ] Phase 3 — Existing screens are not approved; awaiting explicit user authorization before further work
 
 ## Build automation
-A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. A successful workflow run has not yet been independently confirmed.
+A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. GitHub Actions runs `npm install` and `npm run build` on pushes and pull requests to `main`. The latest run is being checked before Phase 1 approval.
 
 ## Prototype limitations
 - Role switcher changes navigation preview only; it is not authorization.
