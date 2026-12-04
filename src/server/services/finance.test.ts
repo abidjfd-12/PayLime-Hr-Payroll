@@ -32,6 +32,13 @@ describe('Phase 3 finance workflows',()=>{
   expect((await db.tableFor('loans').get(String(loan.id)))?.outstanding).toBe(0);
   expect((await db.tableFor('loan_installments').toArray()).filter(x=>x.payrollRunId===String(settlement.id)||x.settlementId===String(settlement.id)).length).toBe(1);
  });
+ it('requires all four clearance departments even if a checklist row is missing',async()=>{
+  const settlement=await service.calculateSettlement({employeeId:'EMP-1',pendingSalaryDays:5},accountant);
+  const items=await service.clearance(String(settlement.id),accountant);
+  for(const item of items)await service.updateClearance(String(item.id),{status:'cleared'},accountant);
+  await db.tableFor('clearance_items').delete(String(items[0].id));
+  await expect(service.approveSettlement(String(settlement.id),accountant)).rejects.toMatchObject({status:409,code:'CLEARANCE_PENDING'});
+ });
  it('allows HR to update only the HR clearance item',async()=>{
   const settlement=await service.calculateSettlement({employeeId:'EMP-1',pendingSalaryDays:5},accountant);
   const rows=await service.clearance(String(settlement.id),hr);
