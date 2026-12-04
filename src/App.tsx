@@ -1,4 +1,5 @@
 import {Routes,Route} from 'react-router-dom';
+import {Plus} from 'lucide-react';
 import {Attendance,Leave} from './Phase2';
 import {Payroll,Reports,Slips,Portal,System} from './Phase3';
 import Styleguide from './Styleguide';
