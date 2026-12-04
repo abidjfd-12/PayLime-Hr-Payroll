@@ -72,13 +72,13 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. Phase 1 build: run #28. Phase 2 build: run #50 for commit `e83eacb9bb9c278a712add25883e69b1c06aa83e` (npm install ✓, npm run build ✓). Phase 3 build: run #53 for commit `cc2306848942c7b64ee455bc34f086116cec5261` (npm install ✓, npm run build ✓).
 
 ## Phase gate
-Phase 1, Phase 2 and Phase 3 are implemented. Phase 3 production build has passed on GitHub Actions. This remains a UI-only prototype; do not treat mock actions or sample payroll amounts as production processing.
+Prompt 2 Phase 1 and Phase 2 are implemented. Prompt 2 Phase 3 remains pending. This remains a UI-only prototype; do not treat mock actions or sample payroll amounts as production processing.
 
 ## Phase 3 interaction notes
 Payroll period selection, employee search/filtering, individual approval state, payroll stepper, local lock state, payslip employee/period selection, report filters and report selection, employee portal tabs, and settings dialogs are interactive local UI states. PDF/CSV/bank export/WhatsApp/print controls show prototype feedback only; no files, transfers or messages are generated or sent. Tax, salary and payroll figures are illustrative mock data, not validated Pakistan payroll calculations.
 
 ## Phase 2 interaction notes
-Employee create/edit, directory filters, leave application/approval, attendance correction review, check-in preview and dashboard request approvals update local React state only. Import, GPS, payroll approval and other integrations remain visual demonstrations. Responsive layouts are implemented for desktop, tablet and mobile; no backend or production data service is connected.
+Employee create/edit, directory filters, leave application/approval, attendance correction review, check-in/out, shift rules and dashboard request approvals update persisted client-side Zustand stores. Employee check-in requests browser geolocation and saves latitude, longitude, accuracy and GPS status with the attendance record; if permission is denied, times out or geolocation is unavailable, attendance still records with the explicit status “Location unavailable”. Browser geolocation requires a secure context (HTTPS or localhost) and user permission. It is a demo signal only, not server-verified GPS, geofencing or anti-spoofing. Responsive layouts are implemented for desktop, tablet and mobile; no backend or production data service is connected.
 
 ## Final UI completion pass
 - Recruitment now has candidate creation, search, stage filters and editable pipeline stages.
@@ -92,7 +92,8 @@ Employee create/edit, directory filters, leave application/approval, attendance 
 - Login and OTP are visual demonstrations, not real authentication.
 - Payroll values are sample data, not validated tax/payroll calculations.
 - PDF, Excel, bank transfer and WhatsApp actions are UI placeholders.
-- Data is local static mock data. No secrets or production credentials are included.
+- Data is persisted in browser localStorage for this demo. No secrets or production credentials are included.
+- Attendance geolocation is captured client-side only when an employee checks in. It is not independently verified by a server.
 
 ## Prompt 2 — Phase 1 foundation
 - Added Zustand persisted client stores using the `paylime:` key prefix for auth, employees, departments, attendance, leave, payroll, loans, records, notifications, audit, settings and UI state.
