@@ -7,6 +7,8 @@ import { authenticate, changePassword, createPasswordReset, resetPassword } from
 import { loginSchema } from '../../shared/schemas';
 import { can } from '../../shared/permissions';
 import type { ModuleName } from '../../shared/types';
+import { auditMutation } from '../middleware/audit';
+import { employeeSchema } from '../../shared/schemas';
 
 const error = (e: unknown, id: string) => {
   const value = e as Error & { status?: number; code?: string; fields?: Record<string,string> };
@@ -56,13 +58,15 @@ export const handlers = [
         if(search)rows=rows.filter((r:any)=>Object.values(r).some(v=>String(v??'').toLowerCase().includes(search)));
         const total=rows.length;return HttpResponse.json({data:rows.slice((page-1)*pageSize,page*pageSize),meta:{page,pageSize,total,totalPages:Math.ceil(total/pageSize)}});
       }
-      if(request.method==='POST'){const body=await request.json() as Record<string,unknown>,now=new Date().toISOString();const row={...body,id:String(body.id??crypto.randomUUID()),version:1,createdAt:now,updatedAt:now,createdBy:actor.userId,updatedBy:actor.userId,deletedAt:null};await table.add(row);return ok(row,201);}
+      if(request.method==='POST'){const body=await request.json() as Record<string,unknown>,now=new Date().toISOString();if(resource==='employees'){const parsed=employeeSchema.safeParse(body);if(!parsed.success)return HttpResponse.json({error:{code:'VALIDATION_ERROR',message:'Check the submitted fields',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message])),requestId:id}},{status:422});}
+        const row={...body,id:String(body.id??crypto.randomUUID()),version:1,createdAt:now,updatedAt:now,createdBy:actor.userId,updatedBy:actor.userId,deletedAt:null};await table.add(row);await auditMutation(actor,'create',module,resource,String(row.id),null,row);return ok(row,201);}
       if(!recordId)throw Object.assign(Error('Record id required'),{status:400});
       const old=await table.get(recordId);if(!old||old.deletedAt)throw Object.assign(Error('Record not found'),{status:404});
-      if(request.method==='DELETE'){await table.put({...old,deletedAt:new Date().toISOString(),version:Number(old.version)+1,updatedBy:actor.userId});return ok({id:recordId,deleted:true});}
+      if(request.method==='DELETE'){const next={...old,deletedAt:new Date().toISOString(),version:Number(old.version)+1,updatedBy:actor.userId};await table.put(next);await auditMutation(actor,'delete',module,resource,recordId,old,next);return ok({id:recordId,deleted:true});}
       const version=Number(request.headers.get('if-match')?.replace(/"/g,'')||0);if(version!==Number(old.version))throw Object.assign(Error('Record version conflict'),{status:409,code:'VERSION_CONFLICT'});
       const patch=await request.json() as Record<string,unknown>;for(const key of ['id','createdAt','createdBy','version'])delete patch[key];
-      const next={...old,...patch,version:version+1,updatedAt:new Date().toISOString(),updatedBy:actor.userId};await table.put(next);return ok(next);
+      if(resource==='employees'){const parsed=employeeSchema.partial().safeParse(patch);if(!parsed.success)return HttpResponse.json({error:{code:'VALIDATION_ERROR',message:'Check the submitted fields',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message])),requestId:id}},{status:422});}
+      const next={...old,...patch,version:version+1,updatedAt:new Date().toISOString(),updatedBy:actor.userId};await table.put(next);await auditMutation(actor,'update',module,resource,recordId,old,next);return ok(next);
     } catch(e){return error(e,id);}
   })
 ];

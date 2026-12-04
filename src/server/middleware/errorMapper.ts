@@ -1,0 +1,1 @@
+export function mapApiError(value:unknown,requestId:string){const e=value as Error&{status?:number;code?:string;fields?:Record<string,string>};return{status:e.status??500,body:{error:{code:e.code??'INTERNAL_ERROR',message:e.message??'Unexpected error',...(e.fields?{fields:e.fields}:{}),requestId}}};}
