@@ -2,13 +2,13 @@ import {useMemo,useRef,useState} from 'react';
 import {Download,Plus,Upload,ArrowLeft,FileText,SlidersHorizontal,Archive,RefreshCw,CheckCircle2} from 'lucide-react';
 import * as XLSX from 'xlsx';
 import {Avatar,Button,Card,Currency,Modal,Progress,SearchBox,Segments,Status} from '../../components';
-import {employeeStore,departmentStore,authStore,recordActivity} from '../../state';
+import {employeeStore,departmentStore,authStore} from '../../state';
 import {useZodForm} from '../../hooks/useZodForm';
 import {employeeSchema} from '../../lib/shared';
 import {exportToCSV,exportToExcel} from '../../lib/shared';
 type Employee=Record<string,any>;
 const profileTabs=['Profile','Employment','Documents','Bank','History'];
-const blank={name:'',role:'Software Engineer',department:'Engineering',email:'',salary:'85000'};
+const blank={name:'',role:'Software Engineer',department:'Engineering',email:'',salary:85000};
 export default function PeoplePage(){
  const people=employeeStore(s=>s.items) as Employee[],add=employeeStore(s=>s.add),update=employeeStore(s=>s.update),remove=employeeStore(s=>s.remove);
  const departments=departmentStore(s=>s.items),role=authStore(s=>s.role),user=authStore(s=>s.user);
@@ -19,8 +19,8 @@ export default function PeoplePage(){
  const visible=useMemo(()=>scoped.filter(p=>!p.deletedAt&&(p.name.toLowerCase().includes(query.toLowerCase())||p.id.toLowerCase().includes(query.toLowerCase())||p.email.toLowerCase().includes(query.toLowerCase()))&&(filter==='All'||(filter==='Archived'?!!p.deletedAt:p.status===filter))),[scoped,query,filter]);
  const selected=people.find(p=>p.id===selectedId)||visible[0];
  const openAdd=()=>{form.reset(blank);setModal('add')};
- const openEdit=()=>{if(selected){form.reset({name:selected.name,role:selected.role,department:selected.department,email:selected.email,salary:String(selected.salary)});setModal('edit')}};
- const save=form.handleSubmit(values=>{if(modal==='edit'&&selected){update(selected.id,{...values,salary:Number(values.salary),updatedAt:new Date().toISOString()});recordActivity('update','people',selected.id,selected,values);setFeedback('Employee profile updated.');}else{const id='PL-'+String(Math.max(1000,...people.map(p=>Number(String(p.id).replace(/\D/g,''))||1000))+1);const next={id,...values,salary:Number(values.salary),status:'Active',employmentType:'Full-time',branch:'Islamabad HQ',joinedAt:new Date().toISOString().slice(0,10),probationEnd:null,deletedAt:null,avatar:'https://i.pravatar.cc/100?img='+(people.length+30)};add(next);setSelectedId(id);setShowDetail(true);setFeedback('Employee added successfully.');}setModal(null);});
+ const openEdit=()=>{if(selected){form.reset({name:selected.name,role:selected.role,department:selected.department,email:selected.email,salary:Number(selected.salary)||0});setModal('edit')}};
+ const save=form.handleSubmit(values=>{if(modal==='edit'&&selected){update(selected.id,{...values,salary:Number(values.salary),updatedAt:new Date().toISOString()});setFeedback('Employee profile updated.');}else{const id='PL-'+String(Math.max(1000,...people.map(p=>Number(String(p.id).replace(/\D/g,''))||1000))+1);const next={id,...values,salary:Number(values.salary),status:'Active',employmentType:'Full-time',branch:'Islamabad HQ',joinedAt:new Date().toISOString().slice(0,10),probationEnd:null,deletedAt:null,avatar:'https://i.pravatar.cc/100?img='+(people.length+30)};add(next);setSelectedId(id);setShowDetail(true);setFeedback('Employee added successfully.');}setModal(null);});
  const importFile=async(file?:File)=>{if(!file)return;try{const data=await file.arrayBuffer();const workbook=XLSX.read(data);const rows=XLSX.utils.sheet_to_json<Record<string,any>>(workbook.Sheets[workbook.SheetNames[0]]);let count=0;for(const row of rows){const name=String(row.name||row.Name||'').trim(),email=String(row.email||row.Email||'').trim(),department=String(row.department||row.Department||'Engineering'),job=String(row.role||row.designation||row.Role||'Employee');if(name.length<2||!email.includes('@'))continue;const id='PL-'+String(Date.now()).slice(-6)+'-'+count;add({id,name,email,department,role:job,salary:Number(row.salary||row.Salary)||0,status:'Active',employmentType:'Full-time',joinedAt:new Date().toISOString().slice(0,10),deletedAt:null});count++;}setFeedback(count+' employee records imported.');setModal(null);}catch{setFeedback('Could not read this file. Please use a valid .xlsx, .xls or .csv file.');}};
  const archive=()=>{if(!selected)return;update(selected.id,{deletedAt:new Date().toISOString(),status:'Archived'});setFeedback('Employee archived.');};
  const reinstate=()=>{if(!selected)return;update(selected.id,{deletedAt:null,status:'Active'});setFeedback('Employee reinstated.');};
