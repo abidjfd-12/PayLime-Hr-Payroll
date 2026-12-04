@@ -1,6 +1,6 @@
 # PayLime — HR & Payroll Management System
 
-Pakistan-focused, responsive HR and payroll UI prototype using PKR. This is the UI-only Prompt 1 + Prompt 2 implementation. Phase 2 adds dashboard analytics, employee directory management, department/role views, attendance and leave workflows. All data remains static mock data; no backend or production integrations are connected. All screens use static mock data; no backend, authentication provider, persistence, real payroll calculation, GPS, PDF generation, or external messaging is connected.
+Pakistan-focused, responsive HR and payroll UI prototype using PKR. This is the UI-only Prompt 1 implementation across all three phases. Phase 2 adds dashboard analytics, employee directory management, department/role views, attendance and leave workflows. Phase 3 completes payroll, salary slips, reports, employee self-service and workspace settings. All data remains static mock data; no backend or production integrations are connected. All screens use static mock data; no backend, authentication provider, persistence, real payroll calculation, GPS, PDF generation, or external messaging is connected.
 
 ## Stack
 - React + Vite + TypeScript
@@ -65,15 +65,15 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 ## Phase checklist
 - [x] Phase 1 — Foundation, shell, auth UI, design tokens, reusable components, role navigation and mock data (production build verified)
 - [x] Phase 2 — Dashboard, people, departments/roles, attendance and leave (GitHub Actions production build passed)
-- [ ] Phase 3 — Existing screens remain unapproved; awaiting explicit user authorization before any Phase 3 work
+- [x] Phase 3 — Payroll workflow, employee payroll register, salary slips, reporting, employee self-service portal and workspace settings (GitHub Actions production build passed)
 
 ## Build automation
-A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. Phase 1 build: run #28. Phase 2 build: run #49 for commit `a291c480568271e152aeef75fd922585c81a8847` (npm install ✓, npm run build ✓).
+A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. Phase 1 build: run #28. Phase 2 build: run #50 for commit `e83eacb9bb9c278a712add25883e69b1c06aa83e` (npm install ✓, npm run build ✓). Phase 3 build: run #53 for commit `cc2306848942c7b64ee455bc34f086116cec5261` (npm install ✓, npm run build ✓).
 
 ## Phase gate
-Phase 1 and Phase 2 are complete. Phase 3 remains unapproved and must not begin until the user explicitly authorizes it.
+Phase 1, Phase 2 and Phase 3 are implemented. Phase 3 production build has passed on GitHub Actions. This remains a UI-only prototype; do not treat mock actions or sample payroll amounts as production processing.
 
-## Phase 2 interaction notes
+## Phase 3 interaction notes\nPayroll period selection, employee search/filtering, individual approval state, payroll stepper, local lock state, payslip employee/period selection, report filters and report selection, employee portal tabs, and settings dialogs are interactive local UI states. PDF/CSV/bank export/WhatsApp/print controls show prototype feedback only; no files, transfers or messages are generated or sent. Tax, salary and payroll figures are illustrative mock data, not validated Pakistan payroll calculations.\n\n## Phase 2 interaction notes
 Employee create/edit, directory filters, leave application/approval, attendance correction review, check-in preview and dashboard request approvals update local React state only. Import, GPS, payroll approval and other integrations remain visual demonstrations. Responsive layouts are implemented for desktop, tablet and mobile; no backend or production data service is connected.
 
 ## Prototype limitations
