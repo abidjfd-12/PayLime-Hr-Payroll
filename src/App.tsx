@@ -34,10 +34,10 @@ export default function App(){return <Routes>
 <Route path="/login" element={<AuthPage/>}/><Route path="/styleguide" element={<Styleguide/>}/>
 <Route element={<RequireAuth><AppShell/></RequireAuth>}>
 <Route index element={<Guard module="dashboard"><ScopedModule module="dashboard"><Dashboard/></ScopedModule></Guard>}/>
-<Route path="people" element={<Guard module="people"><ScopedModule module="people"><PeoplePage/></ScopedModule></Guard>}/>
-<Route path="departments" element={<Guard module="departments"><ScopedModule module="departments"><DepartmentsPage/></ScopedModule></Guard>}/>
-<Route path="attendance" element={<Guard module="attendance"><ScopedModule module="attendance"><Attendance/></ScopedModule></Guard>}/>
-<Route path="leave" element={<Guard module="leave"><ScopedModule module="leave"><Leave/></ScopedModule></Guard>}/>
+<Route path="people" element={<Guard module="people"><PeoplePage/></Guard>}/>
+<Route path="departments" element={<Guard module="departments"><DepartmentsPage/></Guard>}/>
+<Route path="attendance" element={<Guard module="attendance"><Attendance/></Guard>}/>
+<Route path="leave" element={<Guard module="leave"><Leave/></Guard>}/>
 <Route path="payroll" element={<Guard module="payroll"><Payroll/></Guard>}/>
 <Route path="reports" element={<Guard module="reports"><ScopedModule module="reports"><Reports/></ScopedModule></Guard>}/>
 <Route path="slips" element={<Guard module="slips"><ScopedModule module="slips"><Slips/></ScopedModule></Guard>}/>
