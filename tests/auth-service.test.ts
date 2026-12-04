@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import {beforeEach,afterAll,describe,it,expect} from 'vitest';
 import {db} from '../src/server/db/database';
 import {seedDemoData} from '../src/server/seed';
-import {authenticate,changePassword,createPasswordReset,resetPassword} from '../src/server/services/auth';
+import {authenticate,changePassword,createPasswordReset,resetPassword,revokeSession,isSessionActive} from '../src/server/services/auth';
 import {verifyAccessToken} from '../src/server/security/jwt';
 beforeEach(async()=>{await db.delete();await db.open();await seedDemoData();});
 afterAll(async()=>{await db.delete();});
