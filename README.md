@@ -69,7 +69,7 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - [x] Prompt 2 Phase 3 — Payroll calculation/preview/approval/lock, loans and advances, final settlements, salary slips, employee records and expiry tracking, computed reports/exports, self-service portal, system settings, audit/login history, notifications and JSON backup.
 
 ## Build automation
-A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. Phase 1 build: run #28. Phase 2 build: run #50 for commit `e83eacb9bb9c278a712add25883e69b1c06aa83e` (npm install ✓, npm run build ✓). Phase 3 build: run #53 for commit `cc2306848942c7b64ee455bc34f086116cec5261` (npm install ✓, npm run build ✓).
+A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` on pushes and pull requests to `main`. Phase 1 build: run #28. Phase 2 build: run #50 for commit `e83eacb9bb9c278a712add25883e69b1c06aa83e` (npm install ✓, npm run build ✓). Phase 3 implementation and build verification are tracked in [pull request #4](https://github.com/abidjfd-12/PayLime-Hr-Payroll/pull/4).
 
 ## Phase gate
 Prompt 2 Phase 1, Phase 2 and Phase 3 are implemented in the existing app. This remains a client-side demo prototype; localStorage and demo calculations are not production payroll processing, authentication or authorization.
