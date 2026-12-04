@@ -267,6 +267,15 @@ paths:
       responses: {'200': {description: Holiday updated}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Invalid'}}
     delete: {responses: {'200': {description: Holiday soft deleted}}}
 
+  /slips/{id}:
+    parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+    get: {responses: {'200': {description: Salary slip}, '404': {description: Not found}}}
+  /employee_records:
+    get: {responses: {'200': {description: Employee records scoped to employee or manager department}}}
+    post: {responses: {'201': {description: Employee document, certificate or timeline record created}, '422': {$ref: '#/components/responses/Invalid}}}
+  /kpis:
+    get: {responses: {'200': {description: KPI scorecards scoped to role and department}}}
+    post: {responses: {'201': {description: Employee KPI review created}, '422': {$ref: '#/components/responses/Invalid}}}
   /payroll/runs/{id}/items/{employeeId}/approve:
     parameters:
       - {in: path, name: id, required: true, schema: {type: string}}
