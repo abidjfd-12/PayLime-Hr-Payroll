@@ -1,11 +1,11 @@
 import{useMutation,useQuery,useQueryClient}from'@tanstack/react-query';
-import{api}from'./client';
+import{api,apiRequest}from'./client';
 const q=(key:unknown[])=>({queryKey:['paylime',...key]});
 export const phase3Api={
  payrollRuns:()=>api.get<any>('/payroll/runs'),
  payrollRun:(id:string)=>api.get<any>('/payroll/runs/'+encodeURIComponent(id)),
  preview:(period:string,key:string)=>api.post<any>('/payroll/runs',{period,idempotencyKey:key}),
- approveRun:(id:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/approve',{}),
+ approveItem:(id:string,employeeId:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/items/'+encodeURIComponent(employeeId)+'/approve',{}),\n approveRun:(id:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/approve',{}),
  lockRun:(id:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/lock',{}),
  unlockRun:(id:string,reason:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/unlock',{reason}),
  adjust:(id:string,body:unknown)=>api.patch<any>('/payroll/runs/'+encodeURIComponent(id)+'/adjustments',body,1),
@@ -18,7 +18,7 @@ export const phase3Api={
  approveSettlement:(id:string)=>api.post<any>('/final_settlements/'+encodeURIComponent(id)+'/approve',{}),
  reports:(type:string,period:string,departmentId?:string)=>api.get<any>('/reports/'+encodeURIComponent(type)+'?period='+encodeURIComponent(period)+(departmentId?'&departmentId='+encodeURIComponent(departmentId):'')),
  settings:()=>api.get<any>('/settings'),
- updateSettings:(body:unknown)=>api.patch<any>('/settings',body),
+ updateSettings:(body:unknown)=>apiRequest<any>('/settings',{method:'PATCH',body:JSON.stringify(body)}),
  notifications:()=>api.get<any>('/notifications'),
  markRead:(id:string)=>api.post<any>('/notifications/'+encodeURIComponent(id)+'/read',{}),
  audit:()=>api.get<any>('/audit_logs'),
