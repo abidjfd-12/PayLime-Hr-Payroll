@@ -39,6 +39,7 @@ export const phase3Api={
  backup:()=>api.get<any>('/system/export'),
  restore:(body:unknown)=>api.post<any>('/system/import',body),
  profileRequest:(body:unknown)=>api.post<any>('/profile_update_requests',body),
+ employeeRecords:()=>api.get<any>('/employee_records?page=1&pageSize=100'),
  createEmployeeRecord:(body:unknown)=>api.post<any>('/employee_records',body),
  resetDemoData:()=>api.post<any>('/system/reset-demo-data',{})
 };
@@ -47,6 +48,7 @@ export function usePayrollRun(id:string){return useQuery({...q(['payroll','run',
 export function useLoans(enabled=true){return useQuery({...q(['finance','loans']),queryFn:phase3Api.loans,enabled});}
 export function useSettlements(enabled=true){return useQuery({...q(['finance','settlements']),queryFn:phase3Api.settlements,enabled});}
 export function useSlips(enabled=true){return useQuery({...q(['payroll','slips']),queryFn:phase3Api.slips,enabled});}
+export function useEmployeeRecords(enabled=true){return useQuery({...q(['people','employee-records']),queryFn:phase3Api.employeeRecords,enabled});}
 export function useReport(type:string,period:string,departmentId?:string){return useQuery({...q(['reports',type,period,departmentId]),queryFn:()=>phase3Api.reports(type,period,departmentId),enabled:!!period});}
 export function useSystemSettings(enabled=true){return useQuery({...q(['system','settings']),queryFn:phase3Api.settings,enabled});}
 export function useSystemNotifications(enabled=true){return useQuery({...q(['system','notifications']),queryFn:phase3Api.notifications,enabled});}
