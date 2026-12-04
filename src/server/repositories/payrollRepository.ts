@@ -17,7 +17,7 @@ export class PayrollRepository {
   async getItem(runId:string,employeeId:string){return rows('payroll_items').where('payrollRunId').equals(runId).filter(r=>r.employeeId===employeeId&&!r.deletedAt).first()??null;}
   async createRun(run:BaseRecord,items:BaseRecord[]){return db.transaction('rw',rows('payroll_runs'),rows('payroll_items'),async()=>{if(await rows('payroll_runs').where('period').equals(String(run.period)).filter(r=>!r.deletedAt).count())throw Object.assign(Error('A payroll run already exists for this period'),{status:409,code:'PAYROLL_PERIOD_EXISTS'});await rows('payroll_runs').add(run);if(items.length)await rows('payroll_items').bulkAdd(items);return{run,items};});}
   async approveItem(id:string,employeeId:string,actorId:string){return db.transaction('rw',rows('payroll_runs'),rows('payroll_items'),async()=>{const run=await rows('payroll_runs').get(id);if(!run||run.deletedAt)throw Object.assign(Error('Payroll run not found'),{status:404,code:'NOT_FOUND'});if(run.status!=='draft')throw Object.assign(Error('Payroll approvals are closed'),{status:409,code:'INVALID_PAYROLL_STATE'});const item=await rows('payroll_items').where('payrollRunId').equals(id).filter(r=>r.employeeId===employeeId&&!r.deletedAt).first();if(!item)throw Object.assign(Error('Payroll employee not found'),{status:404,code:'NOT_FOUND'});if(Number(item.net)<0)throw Object.assign(Error('Negative net pay must be corrected before approval'),{status:422,code:'NEGATIVE_NET_PAY'});const updated={...item,status:'approved',approvedBy:actorId,approvedAt:stamp(),updatedAt:stamp(),updatedBy:actorId,version:Number(item.version??1)+1};await rows('payroll_items').put(updated);return updated;});}
-  async updatePaymentMethod(id:string,employeeId:string,paymentMethod:'Bank'|'Cash',actorId:string){
+  async updatePaymentMethod(id:string,employeeId:string,paymentMethod:'Bank'|'Cash',expectedVersion:number,actorId:string){
     return db.transaction('rw',rows('payroll_runs'),rows('payroll_items'),async()=>{
       const run=await rows('payroll_runs').get(id);
       if(!run||run.deletedAt)throw Object.assign(Error('Payroll run not found'),{status:404,code:'NOT_FOUND'});
@@ -25,6 +25,7 @@ export class PayrollRepository {
       const item=await rows('payroll_items').where('[payrollRunId+employeeId]').equals([id,employeeId]).first();
       if(!item||item.deletedAt)throw Object.assign(Error('Payroll employee not found'),{status:404,code:'NOT_FOUND'});
       if(['approved','locked'].includes(String(item.status)))throw Object.assign(Error('Approved employee payroll is read-only'),{status:409,code:'PAYROLL_READ_ONLY'});
+      if(Number(item.version??1)!==expectedVersion)throw Object.assign(Error('Payroll item changed since it was loaded'),{status:409,code:'VERSION_CONFLICT'});
       const updated={...item,paymentMethod,version:Number(item.version??1)+1,updatedAt:stamp(),updatedBy:actorId};
       await rows('payroll_items').put(updated);return updated;
     });
