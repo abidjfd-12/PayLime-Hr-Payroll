@@ -4,7 +4,7 @@ import {db} from '../src/server/db/database';
 import {seedDemoData} from '../src/server/seed';
 import {authenticate,changePassword,createPasswordReset,resetPassword} from '../src/server/services/auth';
 import {verifyAccessToken} from '../src/server/security/jwt';
-beforeEach(async()=>{await db.delete();await seedDemoData();});
+beforeEach(async()=>{await db.delete();await db.open();await seedDemoData();});
 afterAll(async()=>{await db.delete();});
 describe('demo auth service',()=>{
  it('issues access and refresh tokens for a valid identity',async()=>{const result=await authenticate('admin@paylime.pk','demo1234');expect(result).toHaveProperty('accessToken');expect(result).toHaveProperty('refreshToken');});
