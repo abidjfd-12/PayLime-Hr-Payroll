@@ -71,7 +71,7 @@ export const handlers = [
       const old=await repo.get(recordId);if(!old)throw Object.assign(Error('Record not found'),{status:404});authorizeRow(actor,old);
       if(request.method==='DELETE'){await repo.softDelete(recordId,actor.userId);await auditMutation(actor,'delete',module,resource,recordId,old,{...old,deletedAt:new Date().toISOString()});return ok({id:recordId,deleted:true});}
       const version=Number(request.headers.get('if-match')?.replace(/"/g,'')||0);
-      if(!version)throw Object.assign(Error('If-Match version header is required'),{status:428,code:'VERSION_REQUIRED'});
+      if(!version)throw Object.assign(Error('If-Match version header is required'),{status:400,code:'VERSION_REQUIRED'});
       const patch=await request.json() as Record<string,unknown>;for(const key of ['id','createdAt','createdBy','version'])delete patch[key];
       if(resource==='employees'){const parsed=employeeSchema.partial().safeParse(patch);if(!parsed.success)return HttpResponse.json({error:{code:'VALIDATION_ERROR',message:'Check the submitted fields',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message])),requestId:id}},{status:422});}
       const updated=await repo.update(recordId,patch as any,version);await auditMutation(actor,'update',module,resource,recordId,old,updated);return ok(updated);
