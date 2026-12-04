@@ -14,6 +14,8 @@ describe('Phase 3 finance workflows',()=>{
   const loan=await service.createLoan({employeeId:'EMP-1',principal:30000,installmentAmount:5000,type:'loan'},accountant);
   const advance=await service.createLoan({employeeId:'EMP-1',principal:10000,installmentAmount:2500,type:'advance'},accountant);
   expect(loan.outstanding).toBe(30000);expect(advance.type).toBe('advance');
+  await expect(service.updateLoan(String(loan.id),{installmentAmount:'invalid'},accountant)).rejects.toMatchObject({status:422,code:'VALIDATION_ERROR'});
+  await expect(service.updateLoan(String(loan.id),{status:'closed'},accountant)).rejects.toMatchObject({status:409,code:'LOAN_BALANCE_REMAINING'});
   await expect(service.createLoan({employeeId:'EMP-1',principal:1000,installmentAmount:2000},accountant)).rejects.toMatchObject({status:422,code:'VALIDATION_ERROR'});
   await expect(service.createLoan({employeeId:'EMP-1',principal:1000,installmentAmount:100},employee)).rejects.toMatchObject({status:403,code:'FORBIDDEN'});
  });
@@ -21,6 +23,7 @@ describe('Phase 3 finance workflows',()=>{
   const loan=await service.createLoan({employeeId:'EMP-1',principal:20000,installmentAmount:5000,type:'loan'},accountant);
   const settlement=await service.calculateSettlement({employeeId:'EMP-1',pendingSalaryDays:10,leaveDays:3,noticeShortfallDays:1},accountant);
   expect(Number((settlement as any).netSettlement)).toBeGreaterThan(0);
+  await expect(service.calculateSettlement({employeeId:'EMP-1',pendingSalaryDays:5},accountant)).rejects.toMatchObject({status:409,code:'SETTLEMENT_EXISTS'});
   await expect(service.approveSettlement(String(settlement.id),accountant)).rejects.toMatchObject({status:409,code:'CLEARANCE_PENDING'});
   const clearance=await service.clearance(String(settlement.id),accountant);
   for(const item of clearance)await service.updateClearance(String(item.id),{status:'cleared',notes:'Checked and cleared'},accountant);
