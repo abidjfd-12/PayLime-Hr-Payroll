@@ -12,7 +12,7 @@ const service=new SystemService();
 beforeEach(async()=>{await db.delete();await db.open();await db.tableFor('employees').bulkAdd([row('EMP-1',{name:'Employee One',phone:'0300-0000000',departmentId:'DEP-A',status:'active'}),row('EMP-2',{name:'Employee Two',departmentId:'DEP-B',status:'active'})]);});
 describe('Phase 3 system and self-service workflows',()=>{
  it('allows employees to create and read only their own document records',async()=>{
-  const own=await service.createEmployeeRecord({employeeId:'EMP-2',title:'CNIC copy',category:'Identity',issueDate:'2026-01-01',recordType:'document'},employee);
+  const own=await service.createEmployeeRecord({employeeId:'EMP-1',title:'CNIC copy',category:'Identity',issueDate:'2026-01-01',recordType:'document'},employee);
   expect(own.employeeId).toBe('EMP-1');
   expect((await service.employeeRecords(employee)).map(r=>r.id)).toEqual([own.id]);
   await expect(service.createEmployeeRecord({employeeId:'EMP-2',type:'contract'},employee)).rejects.toMatchObject({status:403,code:'FORBIDDEN'});
@@ -23,7 +23,8 @@ describe('Phase 3 system and self-service workflows',()=>{
   expect((await service.employeeRecords(hr)).length).toBe(2);
  });
  it('routes profile updates through HR review and applies only allowed fields',async()=>{
-  const request=await service.requestProfileChange({name:'Updated Name',phone:'0311-1111111',salary:999999},employee);
+  await expect(service.requestProfileChange({salary:999999},employee)).rejects.toMatchObject({status:422,code:'INVALID_PROFILE_FIELD'});
+  const request=await service.requestProfileChange({name:'Updated Name',phone:'0311-1111111'},employee);
   await expect(service.requestProfileChange({phone:'0312-2222222'},employee)).rejects.toMatchObject({status:409,code:'REQUEST_PENDING'});
   await service.reviewProfileRequest(String(request.id),{status:'approved'},hr);
   const saved=await db.tableFor('employees').get('EMP-1');
