@@ -40,10 +40,9 @@ export function progressiveAnnualTax(annualIncome: number, slabs: SalaryInputs['
   let tax = 0;
   const details: SalaryBreakdown['taxDetails'] = [];
   for (const slab of ordered) {
-    const lower = Math.max(0, slab.from);
+    const lowerExclusive = Math.max(0, slab.from - (slab.from > 0 ? 1 : 0));
     const upper = slab.to == null ? annualIncome : Math.min(annualIncome, slab.to);
-    const taxableAmount = Math.max(0, Math.min(annualIncome, upper) - lower + (lower === 0 ? 0 : 1));
-    const amount = Math.min(taxableAmount, Math.max(0, annualIncome-lower));
+    const amount = Math.max(0, upper - lowerExclusive);
     if (amount > 0) {
       const slabTax = amount * Math.max(0, slab.rate) / 100;
       tax += slabTax;
