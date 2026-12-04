@@ -1,0 +1,53 @@
+import{useMutation,useQuery,useQueryClient}from'@tanstack/react-query';
+import{api}from'./client';
+const q=(key:unknown[])=>({queryKey:['paylime',...key]});
+export const phase3Api={
+ payrollRuns:()=>api.get<any>('/payroll/runs'),
+ payrollRun:(id:string)=>api.get<any>('/payroll/runs/'+encodeURIComponent(id)),
+ preview:(period:string,key:string)=>api.post<any>('/payroll/runs',{period,idempotencyKey:key}),
+ approveRun:(id:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/approve',{}),
+ lockRun:(id:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/lock',{}),
+ unlockRun:(id:string,reason:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/unlock',{reason}),
+ adjust:(id:string,body:unknown)=>api.patch<any>('/payroll/runs/'+encodeURIComponent(id)+'/adjustments',body,1),
+ slips:()=>api.get<any>('/slips'),
+ loans:()=>api.get<any>('/loans'),
+ createLoan:(body:unknown)=>api.post<any>('/loans',body),
+ updateLoan:(id:string,body:unknown)=>api.patch<any>('/loans/'+encodeURIComponent(id),body,Number((body as any).version??1)),
+ settlements:()=>api.get<any>('/final_settlements'),
+ createSettlement:(body:unknown)=>api.post<any>('/final_settlements',body),
+ approveSettlement:(id:string)=>api.post<any>('/final_settlements/'+encodeURIComponent(id)+'/approve',{}),
+ reports:(type:string,period:string,departmentId?:string)=>api.get<any>('/reports/'+encodeURIComponent(type)+'?period='+encodeURIComponent(period)+(departmentId?'&departmentId='+encodeURIComponent(departmentId):'')),
+ settings:()=>api.get<any>('/settings'),
+ updateSettings:(body:unknown)=>api.patch<any>('/settings',body),
+ notifications:()=>api.get<any>('/notifications'),
+ markRead:(id:string)=>api.post<any>('/notifications/'+encodeURIComponent(id)+'/read',{}),
+ audit:()=>api.get<any>('/audit_logs'),
+ announcements:()=>api.get<any>('/announcements'),
+ recruitment:()=>api.get<any>('/recruitment_candidates'),
+ createCandidate:(body:unknown)=>api.post<any>('/recruitment_candidates',body),
+ updateCandidate:(id:string,body:unknown)=>api.patch<any>('/recruitment_candidates/'+encodeURIComponent(id),body,Number((body as any).version??1)),
+ assets:()=>api.get<any>('/assets'),
+ createAsset:(body:unknown)=>api.post<any>('/assets',body),
+ assignAsset:(id:string,employeeId:string)=>api.post<any>('/assets/'+encodeURIComponent(id)+'/assign',{employeeId}),
+ returnAsset:(id:string)=>api.post<any>('/assets/'+encodeURIComponent(id)+'/return',{}),
+ expenses:()=>api.get<any>('/expense_claims'),
+ createExpense:(body:unknown)=>api.post<any>('/expense_claims',body),
+ reviewExpense:(id:string,body:unknown)=>api.post<any>('/expense_claims/'+encodeURIComponent(id)+'/review',body),
+ backup:()=>api.get<any>('/system/export'),
+ restore:(body:unknown)=>api.post<any>('/system/import',body),
+ profileRequest:(body:unknown)=>api.post<any>('/profile_update_requests',body)
+};
+export function usePayrollRuns(){return useQuery({...q(['payroll','runs']),queryFn:phase3Api.payrollRuns});}
+export function usePayrollRun(id:string){return useQuery({...q(['payroll','run',id]),queryFn:()=>phase3Api.payrollRun(id),enabled:!!id});}
+export function useLoans(){return useQuery({...q(['finance','loans']),queryFn:phase3Api.loans});}
+export function useSettlements(){return useQuery({...q(['finance','settlements']),queryFn:phase3Api.settlements});}
+export function useSlips(){return useQuery({...q(['payroll','slips']),queryFn:phase3Api.slips});}
+export function useReport(type:string,period:string,departmentId?:string){return useQuery({...q(['reports',type,period,departmentId]),queryFn:()=>phase3Api.reports(type,period,departmentId),enabled:!!period});}
+export function useSystemSettings(){return useQuery({...q(['system','settings']),queryFn:phase3Api.settings});}
+export function useSystemNotifications(){return useQuery({...q(['system','notifications']),queryFn:phase3Api.notifications});}
+export function useSystemAudit(){return useQuery({...q(['system','audit']),queryFn:phase3Api.audit});}
+export function useAnnouncements(){return useQuery({...q(['system','announcements']),queryFn:phase3Api.announcements});}
+export function useRecruitment(){return useQuery({...q(['system','recruitment']),queryFn:phase3Api.recruitment});}
+export function useAssets(){return useQuery({...q(['system','assets']),queryFn:phase3Api.assets});}
+export function useExpenses(){return useQuery({...q(['finance','expenses']),queryFn:phase3Api.expenses});}
+export function usePhase3Mutation<T>(mutationFn:(input:T)=>Promise<unknown>,invalidate:unknown[][]){const client=useQueryClient();return useMutation({mutationFn,onSuccess:async()=>{await Promise.all(invalidate.map(key=>client.invalidateQueries({queryKey:['paylime',...key]})));}});}
