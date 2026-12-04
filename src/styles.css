@@ -97,3 +97,29 @@ html{scroll-behavior:smooth}body{color:var(--text-primary)}button,a,input,select
 .policy-edit-row label{display:grid;gap:6px;color:var(--muted);font-size:11px}
 .policy-edit-row input,.employee-form input,.employee-form select,.employee-form textarea{min-width:0}
 @media(max-width:767px){.phase-feedback{align-items:flex-start}.department-actions .btn{flex:1}.policy-edit-row{grid-template-columns:1fr}.attendance-table-card .module-head:last-child{align-items:flex-start;flex-direction:column}.attendance-table-card .page-actions{width:100%}.attendance-table-card .page-actions .btn{flex:1}}
+
+
+/* Phase 3 operational workflow polish */
+.p3-field{display:grid;gap:6px;min-width:0;color:var(--muted);font-size:11px}
+.p3-field input,.system-modal-content input,.system-modal-content select,.system-modal-content textarea{width:100%;min-width:0;background:var(--surface2);color:var(--text-primary);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:11px;min-height:40px}
+.p3-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.p3-row-actions{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.p3-row-actions .btn{min-height:30px;height:30px;padding:0 9px;font-size:10px}
+.pay-detail .pay-line{gap:10px}
+.pay-detail .pay-line span{max-width:65%;line-height:1.4}
+.pay-detail .pay-line b{text-align:right}
+.settlement-item{padding:14px 0;border-bottom:1px solid var(--line)}
+.settlement-calculation{display:grid;gap:8px;padding:12px;margin:10px 0;background:var(--surface2);border-radius:13px}
+.settlement-calculation>div{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted)}
+.settlement-calculation b{color:var(--text-primary)}
+.expiry-warning{display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;background:#ffb02018;color:#ffca67;font-size:11px}
+.report-choices-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.report-table .table-wrap{overflow:auto}
+.report-table table{min-width:620px}
+.steps>div{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;padding:10px 12px;border-radius:12px}
+.steps>div.current{background:var(--surface2);color:var(--lime);font-weight:700}
+.steps>div.done{color:var(--lime)}
+.steps>div span{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:var(--surface2);font-weight:700}
+.steps>div.current span{background:var(--lime);color:#0A0F0B}
+.steps>div.done span{background:#b6f50025}
+@media(max-width:767px){.p3-form-grid,.report-choices-grid{grid-template-columns:1fr}.p3-row-actions{flex-wrap:wrap}.p3-row-actions .btn{padding:0 7px}.settlement-calculation{padding:10px}.system-modal-content .table-wrap{overflow:auto}}
