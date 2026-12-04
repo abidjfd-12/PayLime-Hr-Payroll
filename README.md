@@ -141,7 +141,7 @@ Role switching is a demo preview feature and swaps to that role's seeded demo id
 
 ## Prompt 3 — backend demo layer (in progress)
 The existing UI and Prompt 2 client workflows are retained. A browser-only backend foundation has been added on the existing main branch:
-- MSW v2 browser worker bootstrap and REST request handlers under `/api/v1`.
+- MSW v2 browser worker bootstrap and REST request handlers under `/api/v1`; the mock API is enabled by default in dev and production preview/deployment unless explicitly disabled with `VITE_USE_MOCK_API=false`.
 - Dexie IndexedDB schema with versioned stores for the full HR/payroll table catalogue.
 - Shared TypeScript types, Zod schemas, role permission matrix, and framework-free payroll, attendance and leave engines under `src/shared` (legacy `src/lib` imports remain compatible).
 - Repository interfaces and Dexie CRUD adapter with pagination, filtering, soft-delete metadata, optimistic version checks, and an auth repository interface.
