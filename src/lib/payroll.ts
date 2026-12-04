@@ -65,7 +65,7 @@ export function calculateSalary(input: SalaryInputs): SalaryBreakdown {
   const proratedEarnings=whole((houseRent+medical+transport+otherAllowances)*proratedFactor);
   const gross=whole(proratedBasic+proratedEarnings+overtimePay+nonNegative(input.bonus)+nonNegative(input.commission)+nonNegative(input.arrears));
   const taxableAnnual=whole(Math.max(0,(proratedBasic+proratedEarnings+overtimePay+nonNegative(input.bonus)+nonNegative(input.commission))*12));
-  const {tax,taxDetails}=progressiveAnnualTax(taxableAnnual,input.taxSlabs);
+  const {tax,details:taxDetails}=progressiveAnnualTax(taxableAnnual,input.taxSlabs);
   const monthlyTax=whole(tax/12);
   const providentFund=whole(proratedBasic*nonNegative(input.providentFundPercent)/100);
   const deductions=whole(absenceDeduction+lateDeduction+unpaidLeaveDeduction+monthlyTax+nonNegative(input.eobi)+providentFund+nonNegative(input.loanInstallment)+nonNegative(input.advanceRecovery));
