@@ -187,3 +187,6 @@ Phase 3 completion QA: GitHub Actions [run #47318338779](https://github.com/abid
 - Existing Dexie schema, repositories, services, shared permission/schema layer, seeded 45-employee dataset, and QueryClient were retained. No visual design changes were made.
 - CI for the auth/lockout implementation passed npm install, npm run build, and npm test on commit ef7078391e22e64181e8738638a50163a1dfee03 before the dedicated lockout test file was added. The follow-up test commit is d5e679a5ffbe45a84dce39aab0624014edf6156d; its CI result is tracked separately.
 - Architecture note: this existing repository still contains its earlier MSW + fetch transport for the already-built Phase 2/3 endpoints. The new prompt's desired direct service-call architecture (no MSW/no HTTP) is therefore not yet fully realized across the whole app. Removing that transport now would break existing migrated screens; this phase preserves them rather than rewriting unrelated modules. Treat the transport replacement as an outstanding architecture gap, not as completed work.
+
+
+Phase 1 audit: see [docs/phase-1-audit.md](docs/phase-1-audit.md) for verified scope and the remaining MSW/fetch transport architecture gap. Auth API functions and TanStack Query hooks are in src/api/auth.ts and src/api/hooks/auth.ts.
