@@ -9,7 +9,7 @@ import {calculateSalary,defaultSalaryInputs,type SalaryInputs,type SalaryBreakdo
 import {deriveAttendanceMetrics,clockMinutes} from './lib/attendance';
 import {exportToCSV,exportToExcel,demoPdf} from './lib/shared';
 import {setSession} from './api/client';
-import {phase2Api,usePhase2Mutation,useEmployees,useDepartments,useAttendanceRows,useLeaveRequests} from './api/phase2';
+import {phase2Api,usePhase2Mutation,useEmployees,useDepartments,useAttendanceRows,usePersonalAttendance,useLeaveRequests} from './api/phase2';
 import {phase3Api,usePayrollRuns,usePayrollRun,useLoans,useSettlements,useSlips,useEmployeeRecords,useReport,useSystemSettings,useSystemNotifications,useSystemAudit,useLoginHistory,useSessions,useAnnouncements,useRecruitment,useAssets,useExpenses,useProfileRequests,useKpis} from './api/phase3';
 
 type Employee=typeof employeeSeed[number] & Record<string,any>;
@@ -116,7 +116,7 @@ export function Reports(){
 export function Portal(){
  const user=authStore(s=>s.user),role=authStore(s=>s.role),employeesQuery=useEmployees(),employees=((employeesQuery.data as any)?.data??[]) as Employee[],settings=settingsStore(s=>s.settings);
  const employee=user?.employeeId?employees.find(e=>e.id===user.employeeId):undefined;
- const attendanceStart=new Date(Date.now()-365*86400000).toISOString().slice(0,10),attendanceEnd=dateToday(),attendanceQuery=useAttendanceRows(attendanceStart,attendanceEnd,employee?.id??'',role),leaveQuery=useLeaveRequests(employee?.id),attendance=(attendanceQuery.data as any)?.data??[],leave=(leaveQuery.data as any)?.data??[];
+ const attendanceStart=new Date(Date.now()-365*86400000).toISOString().slice(0,10),attendanceEnd=dateToday(),attendanceQuery=usePersonalAttendance(employee?.id??'',attendanceStart,attendanceEnd),leaveQuery=useLeaveRequests(employee?.id),attendance=(attendanceQuery.data as any)?.data??[],leave=(leaveQuery.data as any)?.data??[];
  const [tab,setTab]=useState('Overview'),[notice,setNotice]=useState(''),[profileName,setProfileName]=useState(''),[profilePhone,setProfilePhone]=useState(''),[profileAddress,setProfileAddress]=useState('');
  const portalSlips=useSlips(),announcementsQuery=useAnnouncements(),employeeRecordsQuery=useEmployeeRecords();
  const payItems=useMemo(()=>{const data=(portalSlips.data as any)?.data;if(!Array.isArray(data))return[];return data.map((item:any)=>{const e=employees.find(x=>x.id===item.employeeId);return{id:String(item.id),payrollRunId:String(item.payrollRunId),employeeId:String(item.employeeId),name:String(e?.name??item.employeeId),department:String(e?.department??''),designation:String(e?.role??''),period:String(item.period??''),gross:Number(item.gross??0),deductions:Number(item.deductions??0),net:Number(item.net??0),runStatus:'Locked',approvalStatus:'Approved',paymentMethod:'Bank',bankDetails:{},breakdown:item.breakdown as SalaryBreakdown,adjustments:item.breakdown as SalaryInputs,lockedAt:item.createdAt} as PayRecord;});},[portalSlips.data,employees]);
