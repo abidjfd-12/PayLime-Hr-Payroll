@@ -6,3 +6,9 @@ export const attendanceCorrectionSchema=z.object({employeeId:z.string(),date:z.s
 
 export const shiftSchema=z.object({name:z.string().trim().min(2).max(80),startTime:z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),endTime:z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),graceMinutes:z.number().int().min(0).max(180).default(10),halfDayHours:z.number().min(1).max(12).default(4),weeklyOffDays:z.array(z.number().int().min(0).max(6)).max(7).refine(v=>new Set(v).size===v.length,'Weekly off days must be unique').default([0,6])});
 export const holidaySchema=z.object({date:z.string().date(),name:z.string().trim().min(2).max(100),type:z.enum(['public','company','optional']).default('public')});
+
+export const twoFactorVerifySchema=z.object({otp:z.string().length(6),challengeToken:z.string().min(1)});
+export const refreshTokenSchema=z.object({refreshToken:z.string().min(1)});
+export const forgotPasswordSchema=z.object({email:z.string().email()});
+export const resetPasswordSchema=z.object({email:z.string().email(),token:z.string().min(1),password:z.string().min(8)});
+export const changePasswordSchema=z.object({currentPassword:z.string().min(1),newPassword:z.string().min(8)});
