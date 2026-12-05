@@ -4,7 +4,7 @@ import {Card,Button,Status} from '../../components/ui';
 import {db} from '../../server/db/database';
 
 type HealthResult={database:'available';version:number;tables:{name:string;count:number}[];checkedAt:string};
-async function inspectLocalBackend():Promise<HealthResult>{
+export async function inspectLocalBackend():Promise<HealthResult>{
   await db.open();
   const tables=await Promise.all(db.tables.map(async table=>({name:table.name,count:await table.count()})));
   return {database:'available',version:db.verno,tables,checkedAt:new Date().toISOString()};
