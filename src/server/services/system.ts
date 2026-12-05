@@ -28,7 +28,7 @@ export class SystemService{
  async employeeRecords(actor:Actor){
   const rows=(await repository.list('employee_records')).data;
   if(actor.role==='Employee'){if(!actor.employeeId)throw fail(403,'ROW_SCOPE_DENIED','Employee profile is not linked');return rows.filter(r=>r.employeeId===actor.employeeId);}
-  if(actor.role==='Manager'){const employees=(await repository.list('employees')).data,ids=new Set(employees.filter(e=>e.departmentId===actor.departmentId).map(e=>String(e.id)));return rows.filter(r=>ids.has(String(r.employeeId)));}
+  if(actor.role==='Manager'){if(!String(actor.departmentId??'').trim())throw fail(403,'DEPARTMENT_SCOPE_REQUIRED','Manager record access requires an assigned department');const employees=(await repository.list('employees')).data,ids=new Set(employees.filter(e=>e.departmentId===actor.departmentId).map(e=>String(e.id)));return rows.filter(r=>ids.has(String(r.employeeId)));}
   if(!['HR','Super Admin'].includes(actor.role))throw fail(403,'FORBIDDEN','Employee record access is restricted');
   return rows;
  }
@@ -55,6 +55,7 @@ export class SystemService{
   const employeeId=actor.role==='Employee'?String(actor.employeeId??''):undefined;
   if(actor.role==='Employee'&&!employeeId)throw fail(403,'ROW_SCOPE_DENIED','Employee profile is not linked');
   const employees=(actor.role==='Manager')?(await repository.list('employees')).data:[];
+  if(actor.role==='Manager'&&!String(actor.departmentId??'').trim())throw fail(403,'DEPARTMENT_SCOPE_REQUIRED','Manager KPI access requires an assigned department');
   const ids=new Set(employees.filter(e=>e.departmentId===actor.departmentId).map(e=>String(e.id)));
   return rows.filter(r=>(!period||r.period===period)&&(!employeeId||r.employeeId===employeeId)&&(actor.role!=='Manager'||ids.has(String(r.employeeId))));
  }
