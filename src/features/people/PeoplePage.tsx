@@ -3,7 +3,7 @@ import {z} from 'zod';
 import {Download,Plus,Upload,ArrowLeft,FileText,SlidersHorizontal,Archive,RefreshCw,CheckCircle2} from 'lucide-react';
 import * as XLSX from 'xlsx';
 import {Avatar,Button,Card,Currency,Modal,Progress,SearchBox,Segments,Status} from '../../components';
-import {employeeStore,departmentStore,authStore} from '../../state';
+import {authStore} from '../../state';
 import {useZodForm} from '../../hooks/useZodForm';
 import {employeeSchema} from '../../lib/shared';
 import {exportToCSV,exportToExcel} from '../../lib/shared';
@@ -14,9 +14,8 @@ const profileTabs=['Profile','Employment','Documents','Bank','History'];
 const blank={name:'',role:'Software Engineer',department:'Engineering',email:'',phone:'',cnic:'',salary:85000,status:'Active' as const};
 const employeeFormSchema=employeeSchema.extend({phone:z.string().regex(/^03\d{2}-?\d{7}$/,'Enter a valid Pakistan mobile number'),cnic:z.string().regex(/^\d{5}-\d{7}-\d$/,'Enter CNIC in 12345-1234567-1 format')});
 export default function PeoplePage(){
- const people=employeeStore(s=>s.items) as Employee[];
- const departments=departmentStore(s=>s.items),role=authStore(s=>s.role),user=authStore(s=>s.user);
- const [query,setQuery]=useState(''),[filter,setFilter]=useState('All'),[selectedId,setSelectedId]=useState<string>(people[0]?.id||''),[tab,setTab]=useState('Profile'),[showDetail,setShowDetail]=useState(false),[modal,setModal]=useState<'add'|'edit'|'import'|null>(null),[feedback,setFeedback]=useState('');
+ const role=authStore(s=>s.role),user=authStore(s=>s.user);
+ const [query,setQuery]=useState(''),[filter,setFilter]=useState('All'),[selectedId,setSelectedId]=useState(''),[tab,setTab]=useState('Profile'),[showDetail,setShowDetail]=useState(false),[modal,setModal]=useState<'add'|'edit'|'import'|null>(null),[feedback,setFeedback]=useState('');
  const fileRef=useRef<HTMLInputElement>(null);
  const form=useZodForm(employeeFormSchema,blank);
  const importMutation=usePhase2Mutation((rows:unknown[])=>phase2Api.importEmployees(rows),[['resource','employees']]);
@@ -25,9 +24,10 @@ export default function PeoplePage(){
  const exitEmployeeMutation=usePhase2Mutation((v:{id:string;body:unknown;version:number})=>phase2Api.exitEmployee(v.id,v.body,v.version),[['resource','employees']]);
  const archiveEmployeeMutation=usePhase2Mutation((id:string)=>phase2Api.archiveEmployee(id),[['resource','employees']]);
  const reinstateEmployeeMutation=usePhase2Mutation((id:string)=>phase2Api.reinstateEmployee(id),[['resource','employees']]);
-
  const employeeQuery=useResourceList('employees',{page:1,pageSize:100,includeArchived:filter==='Archived'}),departmentQuery=useResourceList('departments',{page:1,pageSize:100}),designationQuery=useResourceList('designations',{page:1,pageSize:100});
- useEffect(()=>{const employeeRows=(employeeQuery.data as any)?.data,departmentRows=(departmentQuery.data as any)?.data,designationRows=(designationQuery.data as any)?.data;if(!Array.isArray(employeeRows))return;const mapped=employeeRows.map((e:any)=>({...e,department:departmentRows?.find((d:any)=>d.id===e.departmentId)?.name??e.departmentId,role:designationRows?.find((d:any)=>d.id===e.designationId)?.name??e.designationId,joinedAt:e.joinDate,probationEnd:e.probationEndDate,status:e.status==='active'?'Active':e.status==='probation'?'Probation':e.status==='on_leave'?'On leave':e.status==='resigned'||e.status==='terminated'?'Inactive':e.status,avatar:e.avatar??''}));employeeStore.setState({items:mapped});if(Array.isArray(departmentRows))departmentStore.setState({items:departmentRows.map((d:any)=>({...d,head:d.head??'',designations:designationRows?.filter((x:any)=>x.departmentId===d.id).map((x:any)=>x.name)??[]}))});},[employeeQuery.data,departmentQuery.data,designationQuery.data]);
+ const employeeRows=(employeeQuery.data as any)?.data??[],departmentRows=(departmentQuery.data as any)?.data??[],designationRows=(designationQuery.data as any)?.data??[];
+ const departments=departmentRows.map((d:any)=>({...d,head:d.head??'',designations:designationRows.filter((x:any)=>x.departmentId===d.id).map((x:any)=>x.name)}));
+ const people:Employee[]=employeeRows.map((e:any)=>({...e,department:departmentRows.find((d:any)=>d.id===e.departmentId)?.name??e.departmentId,role:designationRows.find((d:any)=>d.id===e.designationId)?.name??e.designationId,joinedAt:e.joinDate,probationEnd:e.probationEndDate,status:e.status==='active'?'Active':e.status==='probation'?'Probation':e.status==='on_leave'?'On leave':e.status==='resigned'||e.status==='terminated'?'Inactive':e.status,avatar:e.avatar??''}));
  const canEdit=role==='Super Admin'||role==='HR';
  const scoped=role==='Manager'?people.filter(p=>p.department===user?.department):people;
  const visible=useMemo(()=>scoped.filter(p=>(filter==='Archived'?!!p.deletedAt:!p.deletedAt)&&(p.name.toLowerCase().includes(query.toLowerCase())||p.id.toLowerCase().includes(query.toLowerCase())||p.email.toLowerCase().includes(query.toLowerCase()))&&(filter==='All'||filter==='Archived'||p.status===filter)),[scoped,query,filter]);
