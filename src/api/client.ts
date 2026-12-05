@@ -1,4 +1,4 @@
-import type{ApiErrorBody,Actor}from'../shared/types';
+import type{Actor}from'../shared/types';
 import{currentActor}from'./phase3';
 import{ResourceService}from'../server/services/resource';
 import{SystemService}from'../server/services/system';
@@ -16,7 +16,7 @@ export function setUnauthorizedHandler(handler:()=>void){onUnauthorized=handler;
 export function setSession(value:{accessToken:string;refreshToken?:string}|null){access=value?.accessToken??null;refreshToken=value?.refreshToken??null;}
 export class ApiClientError extends Error{constructor(public status:number,public code:string,message:string,public fields?:Record<string,string>){super(message);}}
 const bodyOf=(init:RequestInit)=>{if(!init.body)return undefined;if(typeof init.body==='string'){try{return JSON.parse(init.body);}catch{return init.body;}}return init.body;};
-const fail=(status:number,code:string,message:string,fields?:Record<string,string>)=>{throw Object.assign(Error(message),{status,code,fields});};
+const fail=(status:number,code:string,message:string,fields?:Record<string,string>):never=>{throw Object.assign(Error(message),{status,code,fields});};
 const ok=<T,>(data:T)=>({data});
 function actor(){return currentActor();}
 async function directRequest(path:string,init:RequestInit={}):Promise<any>{
