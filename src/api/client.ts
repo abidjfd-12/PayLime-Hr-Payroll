@@ -27,7 +27,7 @@ async function directRequest(path:string,init:RequestInit={}):Promise<any>{
  if(pathname==='/auth/forgot-password'&&method==='POST'){const parsed=forgotPasswordSchema.safeParse(body);if(!parsed.success)fail(422,'VALIDATION_ERROR','Check the submitted fields');return ok(await createPasswordReset(parsed.data!.email));}
  if(pathname==='/auth/reset-password'&&method==='POST'){const parsed=resetPasswordSchema.safeParse(body);if(!parsed.success)fail(422,'VALIDATION_ERROR','Check the submitted fields');const result=await resetPassword(parsed.data!.email,parsed.data!.token,parsed.data!.password),a=await getActorByEmail(parsed.data!.email);if(a)await auditMutation(a,'password_reset','auth','users',a.userId,null,{passwordChanged:true});return ok(result);}
  const a=actor();
- if(pathname==='/auth/logout'&&method==='POST'){const result=await revokeSession(a);await auditMutation(a,'logout','auth','sessions',a.sessionId??a.userId,{active:true},{active:false});return ok(result);}
+ if(pathname==='/auth/logout'&&method==='POST'){const sessionActor=access?await verifyAccessToken(access,'access'):null,logoutActor=sessionActor??a;const result=await revokeSession(logoutActor);await auditMutation(logoutActor,'logout','auth','sessions',logoutActor.sessionId??logoutActor.userId,{active:true},{active:false});return ok(result);}
  if(pathname==='/auth/me'&&method==='GET')return ok(await getCurrentUser(a.userId));
  if(pathname==='/auth/sessions'&&method==='GET')return ok(await getSessions(a));
  if(pathname==='/auth/login-history'&&method==='GET')return ok(await getLoginHistory(['Super Admin','HR'].includes(a.role)?undefined:a.userId));
