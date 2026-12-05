@@ -5,6 +5,7 @@ import {FinanceService}from'./finance';
 import type{Actor,BaseRecord}from'../../shared/types';
 const accountant:Actor={userId:'USR-ACC',name:'Accounts',role:'Accountant'};
 const employee:Actor={userId:'USR-EMP',name:'Employee',role:'Employee',employeeId:'EMP-1'};
+const unlinkedEmployee:Actor={userId:'USR-EMP-UNLINKED',name:'Unlinked Employee',role:'Employee'};
 const hr:Actor={userId:'USR-HR',name:'HR',role:'HR'};
 const row=(id:string,fields:Record<string,unknown>={}):BaseRecord=>({id,version:1,createdAt:'2026-01-01T00:00:00.000Z',updatedAt:'2026-01-01T00:00:00.000Z',createdBy:'test',updatedBy:'test',deletedAt:null,...fields});
 const service=new FinanceService();
@@ -51,6 +52,10 @@ describe('Phase 3 finance workflows',()=>{
   const claim=await service.createExpense({employeeId:'EMP-1',amount:2500,category:'Office'},hr);
   expect((await service.expenses(hr)).map(x=>x.id)).toContain(claim.id);
   await expect(service.reviewExpense(String(claim.id),{status:'approved'},hr)).rejects.toMatchObject({status:403,code:'FORBIDDEN'});
+ });
+ it('denies expense reads when an employee has no linked employee profile',async()=>{
+  await db.tableFor('expense_claims').add(row('EXP-UNLINKED',{amount:1000,status:'pending'}));
+  await expect(service.expenses(unlinkedEmployee)).rejects.toMatchObject({status:403,code:'ROW_SCOPE_DENIED'});
  });
  it('scopes employee expense claims to the signed-in employee',async()=>{
   const own=await service.createExpense({employeeId:'EMP-OTHER',amount:1500,category:'Travel'},employee);
