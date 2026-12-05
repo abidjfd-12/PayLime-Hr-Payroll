@@ -186,11 +186,11 @@ Phase 3 completion QA: GitHub Actions [run #47318338779](https://github.com/abid
 - Failed-login lockout is now tracked per normalized account email: five failed password attempts lock that account for 60 seconds; a successful login clears its failure counter. The lockout behavior has focused unit tests.
 - Existing Dexie schema, repositories, services, shared permission/schema layer, seeded 45-employee dataset, and QueryClient were retained. No visual design changes were made.
 - CI for the auth/lockout implementation passed npm install, npm run build, and npm test on commit ef7078391e22e64181e8738638a50163a1dfee03 before the dedicated lockout test file was added. The follow-up test commit is d5e679a5ffbe45a84dce39aab0624014edf6156d; its CI result is tracked separately.
-- Architecture follow-up: the legacy MSW worker, HTTP fetch transport and route handlers have been removed. Phase 2 and Phase 3 API adapters now call the domain services directly; TanStack Query remains the server-state cache and Zustand is reserved for authentication and local UI/legacy shared state.
+- Architecture follow-up: the legacy MSW worker, HTTP fetch transport and route handlers have been removed. Phase 2 and Phase 3 API adapters now call domain services directly; TanStack Query is the source of truth for Phase 3 data. See [docs/phase-3-audit.md](docs/phase-3-audit.md). Latest verification: [GitHub Actions run #548](https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47527113359) passed on commit 0d9026e (19 test files, 110 tests).
 
 
 Phase 1 audit: see [docs/phase-1-audit.md](docs/phase-1-audit.md) for the verified scope. The direct-service architecture migration is documented in the Phase 3 audit.
 
 
 ## Prompt 3 — Phase 2
-People, Departments/Designations, Attendance and Leave are API/service/repository-backed. The specified screens now use TanStack Query for server state and mutations. See [docs/phase-2-audit.md](docs/phase-2-audit.md) for implemented workflows, test coverage and the Phase 1 transport architecture carryover.
+People, Departments/Designations, Attendance and Leave are API/service/repository-backed. The specified screens now use TanStack Query for server state and mutations. See [docs/phase-2-audit.md](docs/phase-2-audit.md) for implemented workflows and test coverage. Its former transport carryover was resolved in Phase 3.
