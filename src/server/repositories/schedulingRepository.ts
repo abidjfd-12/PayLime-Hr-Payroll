@@ -18,4 +18,17 @@ export class SchedulingRepository {
   updateHoliday(id:string,patch:Partial<BaseRecord>,version:number){return this.holidays.update(id,patch,version);}
   softDeleteHoliday(id:string,actorId:string){return this.holidays.softDelete(id,actorId);}
   findHolidayByDate(date:string){return db.tableFor('holidays').where('date').equals(date).filter(r=>!r.deletedAt).first();}
+
+  async listAssignments(filters:{employeeId?:string;shiftId?:string}={}){return db.tableFor('shift_assignments').filter(r=>!r.deletedAt&&(!filters.employeeId||r.employeeId===filters.employeeId)&&(!filters.shiftId||r.shiftId===filters.shiftId)).toArray();}
+  async assignShift(input:{employeeId:string;shiftId:string;date:string},actorId:string){
+    const assignments=db.tableFor('shift_assignments'),employees=db.tableFor('employees'),shifts=db.tableFor('shifts');
+    return db.transaction('rw',[assignments,employees,shifts],async()=>{
+      const employee=await employees.get(input.employeeId),shift=await shifts.get(input.shiftId);
+      if(!employee||employee.deletedAt)throw Object.assign(Error('Employee not found'),{status:404,code:'EMPLOYEE_NOT_FOUND'});
+      if(!shift||shift.deletedAt)throw Object.assign(Error('Shift not found'),{status:404,code:'SHIFT_NOT_FOUND'});
+      const existing=await assignments.where('employeeId').equals(input.employeeId).filter(r=>r.date===input.date&&!r.deletedAt).first(),now=new Date().toISOString();
+      if(existing){const next={...existing,shiftId:input.shiftId,updatedAt:now,updatedBy:actorId,version:Number(existing.version??1)+1};await assignments.put(next);return next;}
+      const row={id:crypto.randomUUID(),...input,version:1,createdAt:now,updatedAt:now,createdBy:actorId,updatedBy:actorId,deletedAt:null};await assignments.add(row);return row;
+    });
+  }
 }
