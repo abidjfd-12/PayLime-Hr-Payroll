@@ -1,0 +1,60 @@
+# PayLime HR & Payroll — Prompt 3 Phase 3 audit
+
+<badge>COMPLETE — APPROVED</badge>
+
+Repository: abidjfd-12/PayLime-Hr-Payroll  
+Branch: main  
+Verified code commit: 0d9026ed6446ee1fc281bc7c3467bb22fdeb5b85  
+GitHub Actions: run #548 — SUCCESS
+
+## Delivered scope
+
+### Payroll
+- Direct-service payroll run listing, monthly preview and salary calculation.
+- Per-employee approval, run approval, lock/unlock workflow and unlock reason.
+- Versioned adjustments and Bank/Cash payment method changes.
+- Locking posts loan instalments and generates salary slips; unlocking reverses the generated repayments/slips.
+- Payroll screens derive displayed runs and items from TanStack Query data, not Zustand payroll stores.
+
+### Finance
+- Loan and advance creation/update, outstanding balances and repayment history.
+- Manual repayments now persist transactionally to the loan balance and loan-installment ledger; overpayments and invalid amounts are rejected.
+- Final settlement calculation and approval, with clearance items included in settlement reads.
+- Settlement approval remains blocked until all required clearance items are complete.
+- Expense submission and Accountant/Super Admin review.
+- Finance screens use query-backed service results and invalidate affected queries after mutations.
+
+### Reports and employee portal
+- Payroll, attendance, leave, headcount, tax, loans and overtime reports.
+- Payroll reporting uses locked runs only; Manager reports are department-scoped.
+- Employee portal reads salary slips, attendance, leave requests/balances, employee records and announcements from direct service queries.
+- Profile changes are submitted for HR review.
+
+### System administration
+- Workspace/company/payroll/attendance settings.
+- Notifications and read state, audit history, login history and sessions.
+- Announcements, employee records, KPI scorecards, recruitment candidates and asset assignment/return.
+- Super Admin backup/restore with validation and session revocation.
+- Added Settings → Backend Health, showing Dexie availability, schema version, table record counts and last check time.
+
+## Architecture requirement closed
+- Removed the MSW worker, route handlers and MSW dependency.
+- Removed HTTP fetch transport and mock-worker startup scripts.
+- App startup now seeds Dexie directly before React mounts.
+- Phase 2 and Phase 3 adapters call People, Department, Attendance, Leave, Scheduling, Payroll, Finance, Reports and System domain services directly.
+- Generic resource/auth compatibility calls dispatch directly to services; no HTTP request or service worker is used.
+- TanStack Query is the source of truth for Phase 3 domain data. Zustand is no longer used as a mirror for Payroll, Slips, Reports, Portal or System records.
+
+## Verification
+
+GitHub Actions run #548 on commit 0d9026ed6446ee1fc281bc7c3467bb22fdeb5b85 passed:
+- npm install
+- npm run build
+- npm test
+- 19 test files passed
+- 110 tests passed
+
+Coverage includes direct-service integration (no fetch transport), employee row scoping, leave creation/approval, session refresh/revocation, report queries, backend health, transactional loan repayments, settlement clearance, locked-run reporting and Manager department scoping.
+
+## Demo boundary
+PayLime still persists to browser IndexedDB (Dexie). This is not a production-hosted backend or production authentication boundary. It does not execute bank transfers, tax submissions, or real email/SMS delivery. No Phase 4 work was started.
