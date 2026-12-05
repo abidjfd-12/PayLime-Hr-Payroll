@@ -41,7 +41,7 @@ export const phase2Api={
  exitEmployee:async(id:string,body:unknown,version:number)=>result(await people.exit(id,body as any,version,currentActor())),
  importEmployees:async(rows:unknown[])=>result(await people.importRows(rows,currentActor())),
  exportEmployees:async()=>result(await people.exportRows(currentActor())),
- departments:async()=>result((await departments.list()).data),
+ departments:async()=>{const actor=currentActor(),rows=(await departments.list()).data;return result(actor.role==='Manager'?rows.filter((item:any)=>item.id===actor.departmentId):rows);},
  orgChart:async()=>{const actor=currentActor(),tree=await departments.tree();return result(actor.role==='Manager'?tree.filter((item:any)=>item.id===actor.departmentId):tree);},
  shiftAssignments:async(filters:{employeeId?:string;shiftId?:string}={})=>result(await scheduling.listAssignments(filters,currentActor())),
  assignShift:async(body:{employeeId:string;shiftId:string;date:string})=>result(await scheduling.assignShift(body,currentActor())),
@@ -50,6 +50,7 @@ export const phase2Api={
  deleteDepartment:async(id:string)=>result(await departments.remove(id,currentActor())),
  updateAttendanceRules:async(body:unknown)=>result(await system.updateSettings(body as Record<string,unknown>,currentActor()))
 };
+export function usePersonalAttendance(employeeId:string,start:string,end:string){return useQuery({queryKey:['paylime','attendance','personal',employeeId,start,end],queryFn:()=>phase2Api.attendanceHeatmap(employeeId,start,end),enabled:!!employeeId});}
 export function useAttendanceRows(start:string,end:string,employeeId:string,role:string){return useQuery({queryKey:['paylime','attendance',start,end,employeeId,role],queryFn:()=>role==='Employee'?phase2Api.attendanceHeatmap(employeeId,start,end):phase2Api.attendanceTeam(start,end)});}
 export function useAttendanceCorrections(){return useQuery({queryKey:['paylime','attendance','corrections'],queryFn:phase2Api.corrections});}
 export function useLeaveRequests(employeeId?:string){return useQuery({queryKey:['paylime','leave','requests',employeeId],queryFn:()=>phase2Api.leaveRequests(employeeId)});}
