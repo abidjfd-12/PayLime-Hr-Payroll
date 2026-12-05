@@ -34,5 +34,5 @@ Status: **Phase 2 feature scope complete; CI verified**
 - Final GitHub Actions run #489 passed npm install, npm run build and npm test after the final code changes. Vitest reported 21 test files and 118 passing tests (0 failures).
 - Verified commit: 646bf22a9f72e233237e19c7ee3a04cbc2ad26cb. CI run #489: https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47517781720
 
-## Architecture carryover from Phase 1
-The existing application still uses its pre-existing MSW + fetch transport for the API routes. The original Prompt 3 architecture says no MSW and no HTTP, but Phase 1's audit recorded that transport conversion as an unresolved foundation gap. Phase 2 preserved the working endpoints and migrated the specified screens to TanStack Query rather than deleting the transport and breaking other screens. This remains a global Prompt 3 architecture gap and is not claimed as completed by this Phase 2 audit.
+## Architecture follow-up — resolved in Phase 3
+Phase 2 originally retained the legacy MSW/fetch transport to avoid breaking existing screens. Phase 3 replaced it with direct service adapters across the application. The Phase 2 feature implementation and test results above remain unchanged; its former transport carryover is now resolved by the Phase 3 architecture migration.
