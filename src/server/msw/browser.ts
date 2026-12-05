@@ -1,1 +1,0 @@
-import {setupWorker} from 'msw/browser';import {handlers} from './handlers';import {seedDemoData} from '../seed';export const worker=setupWorker(...handlers);export async function startMockApi(){if(import.meta.env.VITE_USE_MOCK_API!=='false'){await seedDemoData();await worker.start({onUnhandledRequest:'bypass'});}}
