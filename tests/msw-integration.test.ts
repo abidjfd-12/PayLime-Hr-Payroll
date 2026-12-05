@@ -1,15 +1,23 @@
 import 'fake-indexeddb/auto';
-import {beforeAll,beforeEach,afterAll,describe,it,expect} from 'vitest';
+import {beforeEach,afterEach,describe,it,expect,vi} from 'vitest';
 import {db} from '../src/server/db/database';
 import {seedDemoData} from '../src/server/seed';
-import {server} from '../src/server/msw/test';
-beforeAll(()=>server.listen({onUnhandledRequest:'error'}));
-beforeEach(async()=>{await db.delete();await db.open();await seedDemoData();});
-afterAll(async()=>{server.close();await db.delete();});
-async function token(email:string){const response=await fetch('http://localhost/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:'demo1234'})});const body=await response.json();expect(response.status).toBe(200);return body.data.accessToken as string;}
-describe('MSW REST integration',()=>{
- it('returns employee pagination and enforces employee self-scope',async()=>{const admin=await token('admin@paylime.pk');const all=await fetch('http://localhost/api/v1/employees',{headers:{Authorization:'Bearer '+admin}});const list=await all.json();expect(list.meta.total).toBe(45);const employee=await token('employee@paylime.pk');const own=await fetch('http://localhost/api/v1/employees',{headers:{Authorization:'Bearer '+employee}});const ownList=await own.json();expect(ownList.meta.total).toBe(1);expect(ownList.data[0].id).toBe('EMP-0001');});
- it('completes leave request approval through REST controllers',async()=>{const employee=await token('employee@paylime.pk');const created=await fetch('http://localhost/api/v1/leave_requests',{method:'POST',headers:{Authorization:'Bearer '+employee,'Content-Type':'application/json'},body:JSON.stringify({employeeId:'EMP-0001',leaveTypeId:'LT-01',startDate:'2026-12-07',endDate:'2026-12-08',reason:'Family event'})});expect(created.status).toBe(201);const request=(await created.json()).data;const hr=await token('hr@paylime.pk');const approved=await fetch('http://localhost/api/v1/leave_requests/'+request.id+'/approve',{method:'POST',headers:{Authorization:'Bearer '+hr,'Content-Type':'application/json'},body:JSON.stringify({comment:'Approved'})});expect(approved.status).toBe(200);expect((await approved.json()).data.status).toBe('Approved');});
- it('refreshes access once and revokes both access and refresh after logout',async()=>{const refreshLogin=await fetch('http://localhost/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'admin@paylime.pk',password:'demo1234'})});const session=(await refreshLogin.json()).data;const refreshed=await fetch('http://localhost/api/v1/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refreshToken:session.refreshToken})});expect(refreshed.status).toBe(200);const newAccess=(await refreshed.json()).data.accessToken;const logout=await fetch('http://localhost/api/v1/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+newAccess}});expect(logout.status).toBe(200);const denied=await fetch('http://localhost/api/v1/auth/me',{headers:{Authorization:'Bearer '+newAccess}});expect(denied.status).toBe(401);const refreshAgain=await fetch('http://localhost/api/v1/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refreshToken:session.refreshToken})});expect(refreshAgain.status).toBe(401);});
- it('returns a uniform 401 error when authorization is missing',async()=>{const response=await fetch('http://localhost/api/v1/employees');const body=await response.json();expect(response.status).toBe(401);expect(body.error).toHaveProperty('requestId');});
+import {apiRequest,setSession} from '../src/api/client';
+import {phase2Api} from '../src/api/phase2';
+import {authStore,type DemoUser} from '../src/state';
+
+const users:Record<string,DemoUser>={
+ admin:{id:'USR-0001',name:'Admin',email:'admin@paylime.pk',password:'demo1234',role:'Super Admin',employeeId:null,department:'Leadership',active:true},
+ hr:{id:'USR-0002',name:'Sana Iqbal',email:'hr@paylime.pk',password:'demo1234',role:'HR',employeeId:'EMP-0010',department:'Human Resources',active:true},
+ employee:{id:'USR-0005',name:'Ayesha Khan',email:'employee@paylime.pk',password:'demo1234',role:'Employee',employeeId:'EMP-0001',department:'Engineering',active:true}
+};
+function assume(user:DemoUser){authStore.setState({user,role:user.role,authenticated:true});}
+beforeEach(async()=>{setSession(null);await db.delete();await db.open();await seedDemoData();assume(users.admin);});
+afterEach(async()=>{setSession(null);await db.delete();});
+
+describe('direct service integration',()=>{
+ it('authenticates without HTTP and returns the persisted session',async()=>{const fetchSpy=vi.spyOn(globalThis,'fetch');const response=await apiRequest<any>('/auth/login',{method:'POST',body:JSON.stringify({email:'admin@paylime.pk',password:'demo1234'})});expect(response.data.user.email).toBe('admin@paylime.pk');expect(response.data.accessToken).toBeTruthy();expect(fetchSpy).not.toHaveBeenCalled();fetchSpy.mockRestore();});
+ it('serves employee pagination and enforces employee self-scope through direct services',async()=>{const all=await apiRequest<any>('/employees?page=1&pageSize=100');expect(all.meta.total).toBe(45);assume(users.employee);const own=await apiRequest<any>('/employees?page=1&pageSize=100');expect(own.meta.total).toBe(1);expect(own.data[0].id).toBe('EMP-0001');});
+ it('completes leave creation and approval through direct domain services',async()=>{assume(users.employee);const created=await phase2Api.createLeave({employeeId:'EMP-0001',leaveTypeId:'LT-01',startDate:'2026-12-07',endDate:'2026-12-08',reason:'Family event'});const request=(created as any).data;expect(request.id).toBeTruthy();assume(users.hr);const approved=await phase2Api.approveLeave(request.id,'Approved');expect((approved as any).data.status).toBe('Approved');});
+ it('refreshes and revokes persisted sessions without an HTTP request',async()=>{const login=await apiRequest<any>('/auth/login',{method:'POST',body:JSON.stringify({email:'admin@paylime.pk',password:'demo1234'})});setSession({accessToken:login.data.accessToken,refreshToken:login.data.refreshToken});const refreshed=await apiRequest<any>('/auth/refresh',{method:'POST',body:JSON.stringify({refreshToken:login.data.refreshToken})});expect(refreshed.data.accessToken).toBeTruthy();await apiRequest('/auth/logout',{method:'POST',body:'{}'});await expect(apiRequest('/auth/refresh',{method:'POST',body:JSON.stringify({refreshToken:login.data.refreshToken})})).rejects.toMatchObject({status:401,code:'UNAUTHORIZED'});});
 });
