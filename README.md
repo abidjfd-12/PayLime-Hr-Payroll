@@ -9,6 +9,9 @@ Pakistan-focused, responsive HR and payroll UI prototype using PKR. Prompt 1 est
 - Dexie IndexedDB, TanStack Query, Zod and Vitest for the local direct-service backend
 - Plus Jakarta Sans
 
+## Prompt 3 migration guide
+See [docs/prompt-3-migration.md](docs/prompt-3-migration.md) for the direct-service architecture, Dexie persistence, demo authentication/fault controls, local verification steps and production-boundary notes.
+
 ## Run locally
 ```bash
 npm install
