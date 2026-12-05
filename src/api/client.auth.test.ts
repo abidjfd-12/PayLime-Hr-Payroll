@@ -19,17 +19,6 @@ beforeEach(async()=>{
   await db.delete();
   await db.open();
   await seedDemoData();
-
-  it('completes the two-factor challenge through the direct API',async()=>{
-    const users=db.tableFor('users');
-    const admin=await users.get('USR-0001');
-    await users.put({...admin!,twoFactorEnabled:true});
-    const challenge=await api.post<{data:{requires2FA:true;challengeToken:string}}>('/auth/login',{email,password:'demo1234'});
-    expect(challenge.data.requires2FA).toBe(true);
-    const verified=await api.post<{data:{accessToken:string;refreshToken:string}}>('/auth/2fa/verify',{otp:'123456',challengeToken:challenge.data.challengeToken});
-    expect(verified.data.accessToken).toBeTruthy();
-    expect(verified.data.refreshToken).toBeTruthy();
-  });
 });
 
 afterEach(()=>{
@@ -58,5 +47,16 @@ describe('direct demo authentication security',()=>{
     expect(login.data.refreshToken).toBeTruthy();
     await expect(api.post('/auth/login',{email,password:wrongPassword}))
       .rejects.toMatchObject({status:401,code:'INVALID_CREDENTIALS'});
+  });
+
+  it('completes the two-factor challenge through the direct API',async()=>{
+    const users=db.tableFor('users');
+    const admin=await users.get('USR-0001');
+    await users.put({...admin!,twoFactorEnabled:true});
+    const challenge=await api.post<{data:{requires2FA:true;challengeToken:string}}>('/auth/login',{email,password:'demo1234'});
+    expect(challenge.data.requires2FA).toBe(true);
+    const verified=await api.post<{data:{accessToken:string;refreshToken:string}}>('/auth/2fa/verify',{otp:'123456',challengeToken:challenge.data.challengeToken});
+    expect(verified.data.accessToken).toBeTruthy();
+    expect(verified.data.refreshToken).toBeTruthy();
   });
 });
