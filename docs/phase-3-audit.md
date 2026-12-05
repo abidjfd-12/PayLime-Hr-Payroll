@@ -49,12 +49,12 @@ GitHub Actions: run #573 — SUCCESS (npm install, build, and test all passed)
 
 ## Verification
 
-GitHub Actions run #573 on commit ffff7aabaff3dcf3a5e74a6f5a3c1958d919b90d passed:
+GitHub Actions run #581 on commit ce28e4b6de5dfd17dc8fe389fa8578e518d0946a passed:
 - npm install
 - npm run build
 - npm test
 - 20 test files passed
-- 113 tests passed
+- 116 tests passed
 
 Coverage includes direct-service integration (no fetch transport), employee row scoping, leave creation/approval, automatic access-token refresh, persisted session revocation, direct API login lockout and two-factor verification, report queries, backend health, transactional loan repayments, settlement clearance, locked-run reporting and Manager department scoping.
 
@@ -70,4 +70,4 @@ A strict review of the role-scoped read paths found that a Manager actor without
 - FinanceService rejects Employee expense reads when no employee profile is linked (403 ROW_SCOPE_DENIED).
 - Regression tests were added for all three fail-closed cases.
 
-The six implementation/test file commits are on main. A fresh CI run for these changes is still required before marking this addendum verified. Manual browser interaction testing has not been executed through this GitHub-only workflow; automated service and integration tests remain the available verification path.
+The six implementation/test file commits are on main. GitHub Actions run #581 passed on commit `ce28e4b6de5dfd17dc8fe389fa8578e518d0946a`: npm install, production build, and all 116 tests passed across 20 test files. The new regression cases passed. Manual browser interaction testing has not been executed through this GitHub-only workflow; automated service and integration tests remain the available verification path.
