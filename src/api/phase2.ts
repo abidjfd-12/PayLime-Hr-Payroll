@@ -1,58 +1,63 @@
-import{useQuery,useQueryClient,useMutation}from'@tanstack/react-query';import{api}from'./client';
-const params=(values:Record<string,unknown>)=>new URLSearchParams(Object.entries(values).filter(([,v])=>v!==undefined&&v!==null&&v!=='').map(([k,v])=>[k,String(v)])).toString();
+import{useQuery,useQueryClient,useMutation}from'@tanstack/react-query';
+import{currentActor}from'./phase3';
+import{PeopleService}from'../server/services/people';
+import{DepartmentService}from'../server/services/departments';
+import{AttendanceService}from'../server/services/attendance';
+import{LeaveService}from'../server/services/leave';
+import{SchedulingService}from'../server/services/scheduling';
+import{SystemService}from'../server/services/system';
+const people=new PeopleService(),departments=new DepartmentService(),attendance=new AttendanceService(),leave=new LeaveService(),scheduling=new SchedulingService(),system=new SystemService();
+const result=<T,>(data:T)=>({data});
+const page=(values:Record<string,unknown>)=>values;
 export const phase2Api={
- attendanceTeam:(start:string,end:string)=>api.get<any>('/attendance/team?'+params({start,end})),
- attendanceHeatmap:(employeeId:string,start:string,end:string)=>api.get<any>('/attendance/heatmap?'+params({employeeId,start,end})),
- attendanceSummary:(employeeId:string,start:string,end:string)=>api.get<any>('/attendance/summary?'+params({employeeId,start,end})),
- corrections:()=>api.get<any>('/attendance/corrections'),
- checkIn:(body:unknown)=>api.post<any>('/attendance/check-in',body),
- checkOut:(body:unknown)=>api.post<any>('/attendance/check-out',body),
- manualAttendance:(body:unknown)=>api.post<any>('/attendance/manual-entry',body),
- requestCorrection:(body:unknown)=>api.post<any>('/attendance/corrections',body),
- approveCorrection:(id:string)=>api.post<any>('/attendance/corrections/'+encodeURIComponent(id)+'/approve',{}),
- rejectCorrection:(id:string,comment:string)=>api.post<any>('/attendance/corrections/'+encodeURIComponent(id)+'/reject',{comment}),
- absentMarker:(date:string)=>api.post<any>('/attendance/jobs/absent-marker',{date}),
- leaveRequests:(employeeId?:string)=>api.get<any>('/leave_requests'+(employeeId?'?employeeId='+encodeURIComponent(employeeId):'')),
- createLeave:(body:unknown)=>api.post<any>('/leave_requests',body),
- approveLeave:(id:string,comment='')=>api.post<any>('/leave_requests/'+encodeURIComponent(id)+'/approve',{comment}),
- rejectLeave:(id:string,comment:string)=>api.post<any>('/leave_requests/'+encodeURIComponent(id)+'/reject',{comment}),
- cancelLeave:(id:string)=>api.post<any>('/leave_requests/'+encodeURIComponent(id)+'/cancel',{}),
- leaveBalances:(employeeId:string)=>api.get<any>('/leave/balances?employeeId='+encodeURIComponent(employeeId)),
- leaveLedger:(employeeId:string)=>api.get<any>('/leave/balances/ledger?employeeId='+encodeURIComponent(employeeId)),
- leaveEncashment:(employeeId:string,days:number)=>api.get<any>('/leave/encashment?'+params({employeeId,days})),
- teamAvailability:(start:string,end:string)=>api.get<any>('/leave/team-availability?'+params({start,end})),
- yearRollover:(year:number)=>api.post<any>('/leave/jobs/year-rollover',{year}),
- employeeDocuments:(id:string)=>api.get<any>('/employees/'+encodeURIComponent(id)+'/documents'),
- uploadEmployeeDocument:(id:string,file:File,kind:'document'|'photo'='document')=>{const form=new FormData();form.append('file',file);form.append('kind',kind);return api.upload<any>('/employees/'+encodeURIComponent(id)+'/documents',form)},
- employees:()=>api.get<any>('/employees?page=1&pageSize=100'),
- createEmployee:(body:unknown)=>api.post<any>('/employees',body),
- updateEmployee:(id:string,body:unknown,version:number)=>api.patch<any>('/employees/'+encodeURIComponent(id),body,version),
- archiveEmployee:(id:string)=>api.delete<any>('/employees/'+encodeURIComponent(id)),
- reinstateEmployee:(id:string)=>api.post<any>('/employees/'+encodeURIComponent(id)+'/reinstate',{}),
- exitEmployee:(id:string,body:unknown,version:number)=>apiRequest<any>('/employees/'+encodeURIComponent(id)+'/exit',{method:'POST',body:JSON.stringify(body),headers:{'If-Match':String(version)}}),
- importEmployees:(rows:unknown[])=>api.post<any>('/employees/import',{rows}),
- exportEmployees:()=>api.get<any>('/employees/export'),
- departments:()=>api.get<any>('/departments'),
- orgChart:()=>api.get<any>('/departments/org-chart'),
- shiftAssignments:(filters:{employeeId?:string;shiftId?:string}={})=>api.get<any>('/shift-assignments?'+params(filters)),
- assignShift:(body:{employeeId:string;shiftId:string;date:string})=>api.post<any>('/shift-assignments',body),
- createDepartment:(body:unknown)=>api.post<any>('/departments',body),
- updateDepartment:(id:string,body:unknown,version:number)=>api.patch<any>('/departments/'+encodeURIComponent(id),body,version),
- deleteDepartment:(id:string)=>api.delete<any>('/departments/'+encodeURIComponent(id)),
- updateAttendanceRules:(body:unknown)=>apiRequest('/settings',{method:'PATCH',body:JSON.stringify(body)})
+ attendanceTeam:async(start:string,end:string)=>result(await attendance.team(start,end,currentActor())),
+ attendanceHeatmap:async(employeeId:string,start:string,end:string)=>result(await attendance.heatmap(employeeId,start,end,currentActor())),
+ attendanceSummary:async(employeeId:string,start:string,end:string)=>result(await attendance.summary(employeeId,start,end,currentActor())),
+ corrections:async()=>result(await attendance.corrections(currentActor())),
+ checkIn:async(body:unknown)=>result(await attendance.checkIn(body as any,currentActor())),
+ checkOut:async(body:unknown)=>result(await attendance.checkOut(body as any,currentActor())),
+ manualAttendance:async(body:unknown)=>result(await attendance.manualEntry(body as any,currentActor())),
+ requestCorrection:async(body:unknown)=>result(await attendance.requestCorrection(body as any,currentActor())),
+ approveCorrection:async(id:string)=>result(await attendance.approveCorrection(id,currentActor(),true)),
+ rejectCorrection:async(id:string,comment:string)=>result(await attendance.approveCorrection(id,currentActor(),false,comment)),
+ absentMarker:async(date:string)=>result(await attendance.runAbsentMarker(date,currentActor())),
+ leaveRequests:async(employeeId?:string)=>result(await leave.list(currentActor(),employeeId)),
+ createLeave:async(body:unknown)=>result(await leave.create(body,currentActor())),
+ approveLeave:async(id:string,comment='')=>result(await leave.approve(id,currentActor(),comment)),
+ rejectLeave:async(id:string,comment:string)=>result(await leave.reject(id,currentActor(),comment)),
+ cancelLeave:async(id:string)=>result(await leave.cancel(id,currentActor())),
+ leaveBalances:async(employeeId:string)=>result(await leave.balances(employeeId,currentActor())),
+ leaveLedger:async(employeeId:string)=>result(await leave.ledger(employeeId,currentActor())),
+ leaveEncashment:async(employeeId:string,days:number)=>result(await leave.calculateEncashment(employeeId,days,currentActor())),
+ teamAvailability:async(start:string,end:string)=>result(await leave.teamAvailability(start,end,currentActor())),
+ yearRollover:async(year:number)=>result(await leave.yearRollover(year,currentActor())),
+ employeeDocuments:async(id:string)=>result(await people.listDocuments(id,currentActor())),
+ uploadEmployeeDocument:async(id:string,file:File,kind:'document'|'photo'='document')=>result(await people.attachFile(id,file,file.name,file.type||'application/octet-stream',kind,currentActor())),
+ employees:async()=>people.list({page:1,pageSize:100},currentActor()),
+ createEmployee:async(body:unknown)=>result(await people.create(body,currentActor())),
+ updateEmployee:async(id:string,body:unknown,version:number)=>result(await people.update(id,body as Record<string,unknown>,version,currentActor())),
+ archiveEmployee:async(id:string)=>{await people.archive(id,currentActor());return result({id,deleted:true});},
+ reinstateEmployee:async(id:string)=>result(await people.reinstate(id,currentActor())),
+ exitEmployee:async(id:string,body:unknown,version:number)=>result(await people.exit(id,body as any,version,currentActor())),
+ importEmployees:async(rows:unknown[])=>result(await people.importRows(rows,currentActor())),
+ exportEmployees:async()=>result(await people.exportRows(currentActor())),
+ departments:async()=>result((await departments.list()).data),
+ orgChart:async()=>{const actor=currentActor(),tree=await departments.tree();return result(actor.role==='Manager'?tree.filter((item:any)=>item.id===actor.departmentId):tree);},
+ shiftAssignments:async(filters:{employeeId?:string;shiftId?:string}={})=>result(await scheduling.listAssignments(filters,currentActor())),
+ assignShift:async(body:{employeeId:string;shiftId:string;date:string})=>result(await scheduling.assignShift(body,currentActor())),
+ createDepartment:async(body:unknown)=>result(await departments.create(body,currentActor())),
+ updateDepartment:async(id:string,body:unknown,version:number)=>result(await departments.update(id,body,version,currentActor())),
+ deleteDepartment:async(id:string)=>result(await departments.remove(id,currentActor())),
+ updateAttendanceRules:async(body:unknown)=>result(await system.updateSettings(body as Record<string,unknown>,currentActor()))
 };
-import{apiRequest}from'./client';
 export function useAttendanceRows(start:string,end:string,employeeId:string,role:string){return useQuery({queryKey:['paylime','attendance',start,end,employeeId,role],queryFn:()=>role==='Employee'?phase2Api.attendanceHeatmap(employeeId,start,end):phase2Api.attendanceTeam(start,end)});}
 export function useAttendanceCorrections(){return useQuery({queryKey:['paylime','attendance','corrections'],queryFn:phase2Api.corrections});}
 export function useLeaveRequests(employeeId?:string){return useQuery({queryKey:['paylime','leave','requests',employeeId],queryFn:()=>phase2Api.leaveRequests(employeeId)});}
 export function useLeaveBalances(employeeId:string){return useQuery({queryKey:['paylime','leave','balances',employeeId],queryFn:()=>phase2Api.leaveBalances(employeeId),enabled:!!employeeId});}
 export function useTeamAvailability(start:string,end:string,enabled=true){return useQuery({queryKey:['paylime','leave','team-availability',start,end],queryFn:()=>phase2Api.teamAvailability(start,end),enabled});}
-export function usePhase2Mutation<T,TResult=any>(mutationFn:(input:T)=>Promise<TResult>,invalidate:unknown[][]){const client=useQueryClient();return useMutation({mutationFn,onSuccess:async()=>{await Promise.all(invalidate.map(key=>client.invalidateQueries({queryKey:['paylime',...key]})));}});}
-
 export function useShiftAssignments(filters:{employeeId?:string;shiftId?:string}={}){return useQuery({queryKey:['paylime','shift-assignments',filters],queryFn:()=>phase2Api.shiftAssignments(filters)});}
 export function useAssignShiftMutation(){return usePhase2Mutation((body:{employeeId:string;shiftId:string;date:string})=>phase2Api.assignShift(body),[['shift-assignments'],['resource','shifts']]);}
-
 export function useEmployeeDocuments(employeeId:string){return useQuery({queryKey:['paylime','employee-documents',employeeId],queryFn:()=>phase2Api.employeeDocuments(employeeId),enabled:!!employeeId});}
 export function useUploadEmployeeDocumentMutation(employeeId:string){return usePhase2Mutation((v:{file:File;kind:'document'|'photo'})=>phase2Api.uploadEmployeeDocument(employeeId,v.file,v.kind),[['employee-documents',employeeId],['resource','employees']]);}
-
 export function useDepartmentTree(){return useQuery({queryKey:['paylime','departments','org-chart'],queryFn:phase2Api.orgChart});}
+export function usePhase2Mutation<T,TResult=any>(mutationFn:(input:T)=>Promise<TResult>,invalidate:unknown[][]){const client=useQueryClient();return useMutation({mutationFn,onSuccess:async()=>{await Promise.all(invalidate.map(key=>client.invalidateQueries({queryKey:['paylime',...key]})));}});}
