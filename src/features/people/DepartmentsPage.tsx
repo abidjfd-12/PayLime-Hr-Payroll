@@ -8,7 +8,7 @@ import {useResourceList,resourceApi} from '../../api/resources';
 import {phase2Api,usePhase2Mutation} from '../../api/phase2';
 type Department=Record<string,any>;
 export default function DepartmentsPage(){
- const role=authStore(s=>s.role),user=authStore(s=>s.user);
+ const role=authStore(s=>s.role);
  const departmentsQuery=useResourceList('departments',{page:1,pageSize:100});
  const employeesQuery=useResourceList('employees',{page:1,pageSize:100});
  const designationsQuery=useResourceList('designations',{page:1,pageSize:100});
@@ -20,7 +20,7 @@ export default function DepartmentsPage(){
  const designationRows=(designationsQuery.data as any)?.data??[];
  const mappedEmployees=employees.map((e:any)=>({...e,departmentName:departments.find((d:any)=>d.id===e.departmentId)?.name??e.departmentId}));
  const tree=useMemo(()=>departments.map((d:Department)=>({...d,head:mappedEmployees.find((e:any)=>e.id===d.headEmployeeId)?.name??d.head??'',members:mappedEmployees.filter((e:any)=>e.departmentId===d.id),designations:designationRows.filter((x:any)=>x.departmentId===d.id).map((x:any)=>x.name)})),[departments,designationRows,employees]);
- const visibleDepartments=role==='Manager'?tree.filter((d:Department)=>d.id===user?.departmentId||d.parentId===user?.departmentId):tree;
+ const visibleDepartments=tree;
  const roots=visibleDepartments.filter((d:Department)=>!d.parentId);
  const [tab,setTab]=useState('Departments'),[modal,setModal]=useState<'department'|'sub'|'designation'|null>(null),[editing,setEditing]=useState<Department|null>(null),[form,setForm]=useState({name:'',head:'',parentId:''}),[designation,setDesignation]=useState(''),[feedback,setFeedback]=useState('');
  const openCreate=(kind:'department'|'sub')=>{setEditing(null);setForm({name:'',head:'',parentId:kind==='sub'?(roots[0]?.id||''):''});setModal(kind);};
