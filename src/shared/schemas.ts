@@ -12,3 +12,7 @@ export const refreshTokenSchema=z.object({refreshToken:z.string().min(1)});
 export const forgotPasswordSchema=z.object({email:z.string().email()});
 export const resetPasswordSchema=z.object({email:z.string().email(),token:z.string().min(1),password:z.string().min(8)});
 export const changePasswordSchema=z.object({currentPassword:z.string().min(1),newPassword:z.string().min(8)});
+
+export const attendanceCorrectionRequestSchema=z.object({employeeId:z.string().min(1),date:z.string().date(),requestedValues:z.object({checkIn:z.string().regex(/^(?:[01]\\d|2[0-3]):[0-5]\\d$/).optional(),checkOut:z.string().regex(/^(?:[01]\\d|2[0-3]):[0-5]\\d$/).optional(),status:z.enum(['Present','Late','Half day','Absent','On Leave']).optional()}).refine(v=>Object.keys(v).length>0,'Provide at least one attendance field to correct'),reason:z.string().trim().min(5)});
+export const manualAttendanceSchema=z.object({employeeId:z.string().min(1),date:z.string().date(),status:z.enum(['Present','Late','Half day','Absent']),checkIn:z.string().regex(/^(?:[01]\\d|2[0-3]):[0-5]\\d$/).optional(),checkOut:z.string().regex(/^(?:[01]\\d|2[0-3]):[0-5]\\d$/).optional(),reason:z.string().trim().min(5)});
+export const shiftAssignmentSchema=z.object({employeeId:z.string().min(1),shiftId:z.string().min(1),date:z.string().date()});
