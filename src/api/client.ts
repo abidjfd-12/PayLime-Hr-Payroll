@@ -19,7 +19,7 @@ export class ApiClientError extends Error{constructor(public status:number,publi
 const bodyOf=(init:RequestInit)=>{if(!init.body)return undefined;if(typeof init.body==='string'){try{return JSON.parse(init.body);}catch{return init.body;}}return init.body;};
 const fail=(status:number,code:string,message:string,fields?:Record<string,string>):never=>{throw Object.assign(Error(message),{status,code,fields});};
 const ok=<T,>(data:T)=>({data});
-async function actor():Promise<Actor>{if(!access)fail(401,'UNAUTHENTICATED','Sign in to continue');const tokenActor=await verifyAccessToken(access,'access');if(!tokenActor||!(await isSessionActive(tokenActor)))fail(401,'SESSION_EXPIRED','Your demo session has expired or was revoked');const current=currentActor();if(current.userId!==tokenActor.userId)fail(401,'SESSION_MISMATCH','The active demo user does not match the session');return tokenActor;}
+async function actor():Promise<Actor>{const token=access;if(!token)throw Object.assign(Error('Sign in to continue'),{status:401,code:'UNAUTHENTICATED'});const tokenActor=await verifyAccessToken(token,'access');if(!tokenActor)throw Object.assign(Error('Your demo access token has expired or is invalid'),{status:401,code:'SESSION_EXPIRED'});if(!(await isSessionActive(tokenActor)))throw Object.assign(Error('Your demo session has expired or was revoked'),{status:401,code:'SESSION_REVOKED'});const current=currentActor();if(current.userId!==tokenActor.userId)throw Object.assign(Error('The active demo user does not match the session'),{status:401,code:'SESSION_MISMATCH'});return tokenActor;}
 async function directRequest(path:string,init:RequestInit={}):Promise<any>{
  await simulateLatency();
  injectFailure();
