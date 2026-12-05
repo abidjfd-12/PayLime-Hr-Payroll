@@ -95,7 +95,7 @@ describe('Phase 2 Leave service',()=>{
   expect(await service.ledger('EMP-0001',employee)).toEqual(expect.arrayContaining([expect.objectContaining({kind:'approved_leave',amount:-1})]));
  });
  it('uses configured weekly offs when calculating and applying leave',async()=>{
-  await db.tableFor('settings').put({id:'SETTING-attendance',key:'attendance',value:{weeklyOffDays:[6]},version:1,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),createdBy:'system',updatedBy:'system',deletedAt:null});
+  const existingSetting=await db.tableFor('settings').where('key').equals('attendance').first();await db.tableFor('settings').put({...existingSetting,id:existingSetting?.id??'SETTING-attendance',key:'attendance',value:{weeklyOffDays:[6]},version:Number(existingSetting?.version??1),createdAt:existingSetting?.createdAt??new Date().toISOString(),updatedAt:new Date().toISOString(),createdBy:'system',updatedBy:'system',deletedAt:null});
   const service=new LeaveService();
   const created=await service.create({employeeId:'EMP-0001',leaveTypeId:'LT-01',startDate:'2026-12-11',endDate:'2026-12-12',reason:'Friday appointment'},employee);
   expect(created.days).toBe(1);
