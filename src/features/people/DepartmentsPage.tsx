@@ -5,13 +5,14 @@ import {authStore} from '../../state';
 import {roleDefinitions} from '../../data/roles';
 import {departmentSchema} from '../../lib/shared';
 import {useResourceList,resourceApi} from '../../api/resources';
-import {phase2Api,usePhase2Mutation} from '../../api/phase2';
+import {phase2Api,usePhase2Mutation,useDepartmentTree} from '../../api/phase2';
 type Department=Record<string,any>;
 export default function DepartmentsPage(){
  const role=authStore(s=>s.role);
  const departmentsQuery=useResourceList('departments',{page:1,pageSize:100});
  const employeesQuery=useResourceList('employees',{page:1,pageSize:100});
  const designationsQuery=useResourceList('designations',{page:1,pageSize:100});
+ const orgChartQuery=useDepartmentTree();
  const createDepartment=usePhase2Mutation((body:unknown)=>phase2Api.createDepartment(body),[['resource','departments']]);
  const updateDepartment=usePhase2Mutation((v:{id:string;body:unknown;version:number})=>phase2Api.updateDepartment(v.id,v.body,v.version),[['resource','departments']]);
  const createDesignation=usePhase2Mutation((body:unknown)=>resourceApi.create('designations',body),[['resource','designations']]);
@@ -19,7 +20,10 @@ export default function DepartmentsPage(){
  const employees=(employeesQuery.data as any)?.data??[];
  const designationRows=(designationsQuery.data as any)?.data??[];
  const mappedEmployees=employees.map((e:any)=>({...e,departmentName:departments.find((d:any)=>d.id===e.departmentId)?.name??e.departmentId}));
- const tree=useMemo(()=>departments.map((d:Department)=>({...d,head:mappedEmployees.find((e:any)=>e.id===d.headEmployeeId)?.name??d.head??'',members:mappedEmployees.filter((e:any)=>e.departmentId===d.id),designations:designationRows.filter((x:any)=>x.departmentId===d.id).map((x:any)=>x.name)})),[departments,designationRows,employees]);
+ const nestedDepartments=(orgChartQuery.data as any)?.data??[];
+ const flattenDepartments=(nodes:Department[]):Department[]=>nodes.flatMap((node:Department)=>[{...node},...flattenDepartments((node.children??[]) as Department[])]);
+ const treeSource=flattenDepartments(nestedDepartments).length?flattenDepartments(nestedDepartments):departments;
+ const tree=useMemo(()=>treeSource.map((d:Department)=>({...d,head:mappedEmployees.find((e:any)=>e.id===d.headEmployeeId)?.name??d.head??'',members:mappedEmployees.filter((e:any)=>e.departmentId===d.id),designations:designationRows.filter((x:any)=>x.departmentId===d.id).map((x:any)=>x.name)})),[treeSource,designationRows,employees]);
  const visibleDepartments=tree;
  const roots=visibleDepartments.filter((d:Department)=>!d.parentId);
  const [tab,setTab]=useState('Departments'),[modal,setModal]=useState<'department'|'sub'|'designation'|null>(null),[editing,setEditing]=useState<Department|null>(null),[form,setForm]=useState({name:'',head:'',parentId:''}),[designation,setDesignation]=useState(''),[feedback,setFeedback]=useState('');
@@ -40,7 +44,7 @@ export default function DepartmentsPage(){
   try{await createDesignation.mutateAsync({name:designation.trim(),departmentId:editing.id});setDesignation('');setModal(null);setFeedback('Designation added to '+editing.name+'.');await designationsQuery.refetch();}
   catch(error){setFeedback(error instanceof Error?error.message:'Unable to add designation.');}
  };
- const loading=departmentsQuery.isLoading||employeesQuery.isLoading||designationsQuery.isLoading;
+ const loading=departmentsQuery.isLoading||employeesQuery.isLoading||designationsQuery.isLoading||orgChartQuery.isLoading;
  return <div className="page"><div className="page-head"><div><small className="eyebrow">ORGANISATION STRUCTURE</small><h1>Departments & roles</h1><p>Manage departments, sub-departments, designations and reporting lines.</p></div>{role!=='Manager'&&<div className="page-actions"><Button kind="secondary" onClick={()=>openCreate('sub')}><Layers3/> Add sub-department</Button><Button onClick={()=>openCreate('department')}><Plus/> Add department</Button></div>}</div>
  {feedback&&<div className="phase-feedback" role="status">{feedback}<button onClick={()=>setFeedback('')}>Dismiss</button></div>}
  {loading&&<Card><p className="muted">Loading organisation data…</p></Card>}
