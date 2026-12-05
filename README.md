@@ -179,3 +179,11 @@ Phase 2 completion QA: added endpoint-level MSW authorization tests; complete sh
 - Demo boundary: storage remains browser IndexedDB behind MSW. No real bank transfers, tax submissions, email/SMS delivery, production database or production authorization are connected.
 
 Phase 3 completion QA: GitHub Actions [run #47318338779](https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47318338779) passed `npm install`, `npm run build`, and `npm test` (19 test files, 101 tests passed) on commit `f4a5a3bcdc655bbe7ba41a9a4326a086c1bf171c`. Coverage includes payroll preview/idempotency/approval/locking/unlock and loan reversals, payment method concurrency, salary slips, finance clearance and expense authorization, employee record/profile request scope, KPI validation, reports, backup redaction/restore, and authenticated MSW route tests.
+
+
+### Phase 1 follow-up verification
+- The login screen now completes the demo API login before entering the application, sends OTP verification to the API, and requests password-reset tokens through the API. Reset tokens are surfaced in the existing demo toast; no email is sent.
+- Failed-login lockout is now tracked per normalized account email: five failed password attempts lock that account for 60 seconds; a successful login clears its failure counter. The lockout behavior has focused unit tests.
+- Existing Dexie schema, repositories, services, shared permission/schema layer, seeded 45-employee dataset, and QueryClient were retained. No visual design changes were made.
+- CI for the auth/lockout implementation passed npm install, npm run build, and npm test on commit ef7078391e22e64181e8738638a50163a1dfee03 before the dedicated lockout test file was added. The follow-up test commit is d5e679a5ffbe45a84dce39aab0624014edf6156d; its CI result is tracked separately.
+- Architecture note: this existing repository still contains its earlier MSW + fetch transport for the already-built Phase 2/3 endpoints. The new prompt's desired direct service-call architecture (no MSW/no HTTP) is therefore not yet fully realized across the whole app. Removing that transport now would break existing migrated screens; this phase preserves them rather than rewriting unrelated modules. Treat the transport replacement as an outstanding architecture gap, not as completed work.
