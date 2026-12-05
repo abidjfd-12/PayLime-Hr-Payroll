@@ -1,53 +1,74 @@
-import{useMutation,useQuery,useQueryClient}from'@tanstack/react-query';
-import{api,apiRequest}from'./client';
+import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
+import type {Actor} from '../shared/types';
+import {authStore,employeeStore,departmentStore,resetDemoData as resetClientDemoData} from '../state';
+import {db} from '../server/db/database';
+import {seedDemoData} from '../server/seed';
+import {PayrollService} from '../server/services/payroll';
+import {FinanceService} from '../server/services/finance';
+import {ReportsService} from '../server/services/reports';
+import {SystemService} from '../server/services/system';
+import {getLoginHistory,getSessions} from '../server/services/auth';
+
+const payroll=new PayrollService();
+const finance=new FinanceService();
+const reports=new ReportsService();
+const system=new SystemService();
 const q=(key:unknown[])=>({queryKey:['paylime',...key]});
+const result=<T,>(data:T)=>({data});
+function currentActor():Actor{
+ const state=authStore.getState(),user=state.user;
+ if(!state.authenticated||!user)throw Object.assign(new Error('Sign in to continue.'),{status:401,code:'UNAUTHENTICATED'});
+ const employee=employeeStore.getState().items.find((item:any)=>item.id===user.employeeId);
+ const department=departmentStore.getState().items.find((item:any)=>item.name===(user.department??employee?.department));
+ return {userId:String(user.id),name:String(user.name),role:state.role,employeeId:user.employeeId??null,departmentId:(user as any).departmentId??employee?.departmentId??department?.id??null};
+}
 export const phase3Api={
- payrollRuns:()=>api.get<any>('/payroll/runs'),
- payrollRun:(id:string)=>api.get<any>('/payroll/runs/'+encodeURIComponent(id)),
- preview:(period:string,key:string)=>api.post<any>('/payroll/runs',{period,idempotencyKey:key}),
- updatePaymentMethod:(id:string,employeeId:string,paymentMethod:'Bank'|'Cash',version:number)=>api.patch<any>('/payroll/runs/'+encodeURIComponent(id)+'/items/'+encodeURIComponent(employeeId)+'/payment-method',{paymentMethod},version),
- approveItem:(id:string,employeeId:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/items/'+encodeURIComponent(employeeId)+'/approve',{}),
- approveRun:(id:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/approve',{}),
- lockRun:(id:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/lock',{}),
- unlockRun:(id:string,reason:string)=>api.post<any>('/payroll/runs/'+encodeURIComponent(id)+'/unlock',{reason}),
- adjust:(id:string,body:unknown)=>api.patch<any>('/payroll/runs/'+encodeURIComponent(id)+'/adjustments',body,1),
- slips:()=>api.get<any>('/slips'),
- loans:()=>api.get<any>('/loans'),
- createLoan:(body:unknown)=>api.post<any>('/loans',body),
- updateLoan:(id:string,body:unknown)=>api.patch<any>('/loans/'+encodeURIComponent(id),body,Number((body as any).version??1)),
- settlements:()=>api.get<any>('/final_settlements'),
- createSettlement:(body:unknown)=>api.post<any>('/final_settlements',body),
- approveSettlement:(id:string)=>api.post<any>('/final_settlements/'+encodeURIComponent(id)+'/approve',{}),
- updateClearance:(id:string,body:unknown)=>api.patch<any>('/clearance_items/'+encodeURIComponent(id),body,1),
- reports:(type:string,period:string,departmentId?:string)=>api.get<any>('/reports/'+encodeURIComponent(type)+'?period='+encodeURIComponent(period)+(departmentId?'&departmentId='+encodeURIComponent(departmentId):'')),
- settings:()=>api.get<any>('/settings'),
- updateSettings:(body:unknown)=>apiRequest<any>('/settings',{method:'PATCH',body:JSON.stringify(body)}),
- notifications:()=>api.get<any>('/notifications'),
- loginHistory:()=>api.get<any>('/auth/login-history'),
- sessions:()=>api.get<any>('/auth/sessions'),
- markRead:(id:string)=>api.post<any>('/notifications/'+encodeURIComponent(id)+'/read',{}),
- audit:()=>api.get<any>('/audit_logs'),
- announcements:()=>api.get<any>('/announcements'),
- recruitment:()=>api.get<any>('/recruitment_candidates'),
- createCandidate:(body:unknown)=>api.post<any>('/recruitment_candidates',body),
- updateCandidate:(id:string,body:unknown)=>api.patch<any>('/recruitment_candidates/'+encodeURIComponent(id),body,Number((body as any).version??1)),
- assets:()=>api.get<any>('/assets'),
- createAsset:(body:unknown)=>api.post<any>('/assets',body),
- assignAsset:(id:string,employeeId:string)=>api.post<any>('/assets/'+encodeURIComponent(id)+'/assign',{employeeId}),
- returnAsset:(id:string)=>api.post<any>('/assets/'+encodeURIComponent(id)+'/return',{}),
- expenses:()=>api.get<any>('/expense_claims'),
- createExpense:(body:unknown)=>api.post<any>('/expense_claims',body),
- reviewExpense:(id:string,body:unknown)=>api.post<any>('/expense_claims/'+encodeURIComponent(id)+'/review',body),
- backup:()=>api.get<any>('/system/export'),
- restore:(body:unknown)=>api.post<any>('/system/import',body),
- profileRequest:(body:unknown)=>api.post<any>('/profile_update_requests',body),
- profileRequests:()=>api.get<any>('/profile_update_requests'),
- reviewProfileRequest:(id:string,body:unknown)=>api.post<any>('/profile_update_requests/'+encodeURIComponent(id)+'/review',body),
- employeeRecords:()=>api.get<any>('/employee_records?page=1&pageSize=100'),
- kpis:(period?:string)=>api.get<any>('/kpis'+(period?'?period='+encodeURIComponent(period):'')),
- createKpi:(body:unknown)=>api.post<any>('/kpis',body),
- createEmployeeRecord:(body:unknown)=>api.post<any>('/employee_records',body),
- resetDemoData:()=>api.post<any>('/system/reset-demo-data',{})
+ payrollRuns:async()=>result(await payroll.list(currentActor())),
+ payrollRun:async(id:string)=>result(await payroll.get(id,currentActor())),
+ preview:async(period:string,key:string)=>result(await payroll.preview(period,key,currentActor())),
+ updatePaymentMethod:async(id:string,employeeId:string,paymentMethod:'Bank'|'Cash',version:number)=>result(await payroll.updatePaymentMethod(id,employeeId,paymentMethod,version,currentActor())),
+ approveItem:async(id:string,employeeId:string)=>result(await payroll.approveItem(id,employeeId,currentActor())),
+ approveRun:async(id:string)=>result(await payroll.approve(id,currentActor())),
+ lockRun:async(id:string)=>result(await payroll.lock(id,currentActor())),
+ unlockRun:async(id:string,reason:string)=>result(await payroll.unlock(id,reason,currentActor())),
+ adjust:async(id:string,body:any)=>result(await payroll.adjustments(id,String(body.employeeId??''),body.adjustments??{},String(body.reason??''),currentActor())),
+ slips:async()=>result(await payroll.slips(currentActor())),
+ loans:async()=>result(await finance.loans(currentActor())),
+ createLoan:async(body:unknown)=>result(await finance.createLoan(body,currentActor())),
+ updateLoan:async(id:string,body:unknown)=>result(await finance.updateLoan(id,body,currentActor())),
+ settlements:async()=>result(await finance.settlements(currentActor())),
+ createSettlement:async(body:unknown)=>result(await finance.calculateSettlement(body,currentActor())),
+ approveSettlement:async(id:string)=>result(await finance.approveSettlement(id,currentActor())),
+ updateClearance:async(id:string,body:unknown)=>result(await finance.updateClearance(id,body,currentActor())),
+ reports:async(type:string,period:string,departmentId?:string)=>result(await reports.get(type,period,departmentId,currentActor())),
+ settings:async()=>result(await system.settings(currentActor())),
+ updateSettings:async(body:unknown)=>result(await system.updateSettings(body as Record<string,unknown>,currentActor())),
+ notifications:async()=>result(await system.notifications(currentActor())),
+ loginHistory:async()=>result(await getLoginHistory(['Super Admin','HR'].includes(currentActor().role)?undefined:currentActor().userId)),
+ sessions:async()=>result(await getSessions(currentActor())),
+ markRead:async(id:string)=>result(await system.markNotificationRead(id,currentActor())),
+ audit:async()=>result(await system.audit(currentActor())),
+ announcements:async()=>result(await system.announcements(currentActor())),
+ recruitment:async()=>result(await system.recruitment(currentActor())),
+ createCandidate:async(body:unknown)=>result(await system.createCandidate(body,currentActor())),
+ updateCandidate:async(id:string,body:unknown)=>result(await system.updateCandidate(id,body,currentActor())),
+ assets:async()=>result(await system.assets(currentActor())),
+ createAsset:async(body:unknown)=>result(await system.createAsset(body,currentActor())),
+ assignAsset:async(id:string,employeeId:string)=>result(await system.assignAsset(id,employeeId,currentActor())),
+ returnAsset:async(id:string)=>result(await system.returnAsset(id,currentActor())),
+ expenses:async()=>result(await finance.expenses(currentActor())),
+ createExpense:async(body:unknown)=>result(await finance.createExpense(body,currentActor())),
+ reviewExpense:async(id:string,body:unknown)=>result(await finance.reviewExpense(id,body,currentActor())),
+ backup:async()=>result(await system.backup(currentActor())),
+ restore:async(body:unknown)=>result(await system.restore(body,currentActor())),
+ profileRequest:async(body:unknown)=>result(await system.requestProfileChange(body as Record<string,unknown>,currentActor())),
+ profileRequests:async()=>result(await system.profileRequests(currentActor())),
+ reviewProfileRequest:async(id:string,body:unknown)=>result(await system.reviewProfileRequest(id,body,currentActor())),
+ employeeRecords:async()=>result(await system.employeeRecords(currentActor())),
+ kpis:async(period?:string)=>result(await system.kpis(period,currentActor())),
+ createKpi:async(body:unknown)=>result(await system.createKpi(body as Record<string,unknown>,currentActor())),
+ createEmployeeRecord:async(body:unknown)=>result(await system.createEmployeeRecord(body as Record<string,unknown>,currentActor())),
+ resetDemoData:async()=>{db.close();await db.delete();await db.open();await seedDemoData();resetClientDemoData();return result({reset:true});}
 };
 export function usePayrollRuns(enabled=true){return useQuery({...q(['payroll','runs']),queryFn:phase3Api.payrollRuns,enabled});}
 export function usePayrollRun(id:string){return useQuery({...q(['payroll','run',id]),queryFn:()=>phase3Api.payrollRun(id),enabled:!!id});}
@@ -67,4 +88,4 @@ export function useProfileRequests(enabled=true){return useQuery({...q(['system'
 export function useRecruitment(enabled=true){return useQuery({...q(['system','recruitment']),queryFn:phase3Api.recruitment,enabled});}
 export function useAssets(enabled=true){return useQuery({...q(['system','assets']),queryFn:phase3Api.assets,enabled});}
 export function useExpenses(enabled=true){return useQuery({...q(['finance','expenses']),queryFn:phase3Api.expenses,enabled});}
-export function usePhase3Mutation<T>(mutationFn:(input:T)=>Promise<unknown>,invalidate:unknown[][]){const client=useQueryClient();return useMutation({mutationFn,onSuccess:async()=>{await Promise.all(invalidate.map(key=>client.invalidateQueries({queryKey:['paylime',...key]})));}});}
+export function usePhase3Mutation<T>(mutationFn:(input:T)=>Promise<unknown>,invalidate:unknown[][]){const client=useQueryClient();return useMutation({mutationFn,onSuccess:async()=>{await Promise.all(invalidate.map(key=>client.invalidateQueries({queryKey:['paylime',...key]}));}});}
