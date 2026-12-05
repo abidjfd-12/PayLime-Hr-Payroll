@@ -4,8 +4,8 @@
 
 Repository: abidjfd-12/PayLime-Hr-Payroll  
 Branch: main  
-Verified repository snapshot: 035c4e72624d206a977a0df79e300654c6e1f27d  
-GitHub Actions: run #551 — SUCCESS (npm install, build, and test all passed)
+Verified repository snapshot: d354052903fd89070fe2204fefe421952e600801  
+GitHub Actions: run #568 — SUCCESS (npm install, build, and test all passed)
 
 ## Delivered scope
 
@@ -43,18 +43,20 @@ GitHub Actions: run #551 — SUCCESS (npm install, build, and test all passed)
 - App startup now seeds Dexie directly before React mounts.
 - Phase 2 and Phase 3 adapters call People, Department, Attendance, Leave, Scheduling, Payroll, Finance, Reports and System domain services directly.
 - Generic resource/auth compatibility calls dispatch directly to services; no HTTP request or service worker is used.
+- The direct auth facade enforces normalized-email lockout after five failed attempts, validates signed demo access tokens against persisted sessions, automatically refreshes expired access tokens, and retains sessions on transient refresh errors.
+- Direct service requests apply the configured latency simulation and optional injected failure/offline modes.
 - TanStack Query is the source of truth for Phase 3 domain data. Zustand is no longer used as a mirror for Payroll, Slips, Reports, Portal or System records.
 
 ## Verification
 
-GitHub Actions run #548 on commit 0d9026ed6446ee1fc281bc7c3467bb22fdeb5b85 passed:
+GitHub Actions run #568 on commit d354052903fd89070fe2204fefe421952e600801 passed:
 - npm install
 - npm run build
 - npm test
-- 19 test files passed
-- 110 tests passed
+- 20 test files passed
+- 112 tests passed
 
-Coverage includes direct-service integration (no fetch transport), employee row scoping, leave creation/approval, session refresh/revocation, report queries, backend health, transactional loan repayments, settlement clearance, locked-run reporting and Manager department scoping.
+Coverage includes direct-service integration (no fetch transport), employee row scoping, leave creation/approval, automatic access-token refresh, persisted session revocation, direct API login lockout, report queries, backend health, transactional loan repayments, settlement clearance, locked-run reporting and Manager department scoping.
 
 ## Demo boundary
 PayLime still persists to browser IndexedDB (Dexie). This is not a production-hosted backend or production authentication boundary. It does not execute bank transfers, tax submissions, or real email/SMS delivery. No Phase 4 work was started.
