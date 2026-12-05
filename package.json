@@ -12,7 +12,7 @@
     "prebuild": "msw init public/ --save"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.83.0",
+    "@tanstack/react-query": "5.83.0",
     "@vitejs/plugin-react": "latest",
     "date-fns": "^4.1.0",
     "dexie": "^4.0.11",
