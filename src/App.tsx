@@ -10,6 +10,7 @@ import PeoplePage from './features/people/PeoplePage';
 import DepartmentsPage from './features/people/DepartmentsPage';
 import {AuditPage,MorePage,NotificationsPage,RecruitmentPage} from './features/system/WorkspacePages';
 import ApiDocsPage from './features/system/ApiDocsPage';
+import BackendHealthPage from './features/system/BackendHealthPage';
 import {authStore,hasPermission,employeeStore,departmentStore,attendanceStore,leaveStore,payrollStore} from './state';
 import type {ModuleName,ActionName} from './state';
 import {Card,Button,Status} from './components/ui';
@@ -46,6 +47,7 @@ export default function App(){return <Routes>
 <Route path="slips" element={<Guard module="slips"><ScopedModule module="slips"><Slips/></ScopedModule></Guard>}/>
 <Route path="profile" element={<Guard module="dashboard"><Portal/></Guard>}/>
 <Route path="settings" element={<Guard module="settings" action="edit"><System/></Guard>}/>
+<Route path="backend-health" element={<Guard module="settings" action="view"><BackendHealthPage/></Guard>}/>
 <Route path="more" element={<MorePage/>}/>
 <Route path="recruitment" element={<Guard module="recruitment"><RecruitmentPage/></Guard>}/>
 <Route path="audit" element={<Guard module="audit"><AuditPage/></Guard>}/>
