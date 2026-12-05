@@ -3,6 +3,7 @@ const repo=new ReportsRepository(),fail=(s:number,c:string,m:string)=>Object.ass
 export class ReportsService{
  async get(type:string,period:string,departmentId:string|undefined,actor:Actor){
   if(!['Super Admin','HR','Manager','Accountant'].includes(actor.role))throw fail(403,'FORBIDDEN','Reports are not available for this role');
+  if(actor.role==='Manager'&&!String(actor.departmentId??'').trim())throw fail(403,'DEPARTMENT_SCOPE_REQUIRED','Manager reports require an assigned department');
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period))throw fail(422,'INVALID_PERIOD','Period must use YYYY-MM format');
   const [y,m]=period.split('-').map(Number),start=period+'-01',end=new Date(Date.UTC(y,m,0,12)).toISOString().slice(0,10),dept=actor.role==='Manager'?String(actor.departmentId??''):departmentId;
   const [employees,runs,items,attendance,leaves,loans]=await Promise.all([repo.employees(),repo.payrollRuns(),repo.payrollItems(),repo.attendance(),repo.leaves(),repo.loans()]);
