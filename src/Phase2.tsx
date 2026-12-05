@@ -35,9 +35,6 @@ export function Attendance(){
  const attendanceRulesMutation=usePhase2Mutation((body:unknown)=>phase2Api.updateAttendanceRules(body),[['resource','settings']]);
 
  const shiftRows=(((shiftQuery.data as any)?.data??[]) as any[]).map(s=>({...s,time:String(s.startTime??'09:00')+' – '+String(s.endTime??'18:00'),people:'—',department:'Configured schedule'}));
- useEffect(()=>{const rows=(attendanceQuery.data as any)?.data;if(!Array.isArray(rows))return;const mapped=rows.map((r:any)=>{const employee=employees.find((e:any)=>e.id===r.employeeId);return{...r,name:employee?.name??r.employeeId,department:employee?.department??r.department??'',shift:settings.shift.start+' – '+settings.shift.end,checkIn:r.checkIn??'—',checkOut:r.checkOut??'—',gpsStatus:r.gps?'Location captured':'Location not recorded',accuracy:r.gps?.accuracy,latitude:r.gps?.latitude,longitude:r.gps?.longitude};});attendanceStore.setState({items:[...mapped,...attendanceStore.getState().items.filter((r:any)=>r.kind==='correction')]});},[attendanceQuery.data,employees,settings.shift]);
- useEffect(()=>{const rows=(correctionsQuery.data as any)?.data;if(!Array.isArray(rows))return;const mapped=rows.map((r:any)=>{const employee=employees.find((e:any)=>e.id===r.employeeId);return{...r,kind:'correction',name:employee?.name??r.employeeId,department:employee?.department??'',newIn:r.requestedValues?.checkIn??'',newOut:r.requestedValues?.checkOut??''};});attendanceStore.setState({items:[...attendanceStore.getState().items.filter((r:any)=>r.kind!=='correction'),...mapped]});},[correctionsQuery.data,employees]);
-
  const scope=role==='Employee'?records.filter((r:any)=>r.employeeId===user?.employeeId):role==='Manager'?records.filter((r:any)=>r.department===user?.department):records;
  const attendance=scope.filter((r:any)=>r.kind!=='correction');
  const filtered=attendance.filter((r:any)=>(team==='All departments'||r.department===team));
