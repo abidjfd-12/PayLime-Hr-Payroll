@@ -94,6 +94,17 @@ describe('Phase 2 Leave service',()=>{
   expect(attendance?.status).toBe('On Leave');
   expect(await service.ledger('EMP-0001',employee)).toEqual(expect.arrayContaining([expect.objectContaining({kind:'approved_leave',amount:-1})]));
  });
+ it('uses configured weekly offs when calculating and applying leave',async()=>{
+  await db.tableFor('settings').put({id:'SETTING-attendance',key:'attendance',value:{weeklyOffDays:[6]},version:1,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),createdBy:'system',updatedBy:'system',deletedAt:null});
+  const service=new LeaveService();
+  const created=await service.create({employeeId:'EMP-0001',leaveTypeId:'LT-01',startDate:'2026-12-11',endDate:'2026-12-12',reason:'Friday appointment'},employee);
+  expect(created.days).toBe(1);
+  await service.approve(String(created.id),hr);
+  const friday=await db.tableFor('attendance_records').where('[employeeId+date]').equals(['EMP-0001','2026-12-11']).first();
+  const saturday=await db.tableFor('attendance_records').where('[employeeId+date]').equals(['EMP-0001','2026-12-12']).first();
+  expect(friday?.status).toBe('On Leave');
+  expect(saturday).toBeUndefined();
+ });
  it('rejects overlapping requests and approval in a locked month',async()=>{
   const service=new LeaveService();
   await expect(service.create({employeeId:'EMP-0001',leaveTypeId:'LT-01',startDate:'2026-12-05',endDate:'2026-12-05',reason:'Overlapping request'},employee)).rejects.toMatchObject({status:409,code:'LEAVE_OVERLAP'});
