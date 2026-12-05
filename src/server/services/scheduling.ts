@@ -58,9 +58,7 @@ export class SchedulingService {
 
   async listAssignments(filters:{employeeId?:string;shiftId?:string},actor:Actor){
     if(!['HR','Super Admin','Manager'].includes(actor.role))throw fail(403,'FORBIDDEN','Shift assignments are not available to this role');
-    const rows=await repository.listAssignments(filters);
-    if(actor.role==='Manager')return rows.filter(async row=>row.departmentId===actor.departmentId);
-    return rows;
+    return repository.listAssignments({...filters,departmentId:actor.role==='Manager'?String(actor.departmentId??''):undefined});
   }
   async assignShift(input:unknown,actor:Actor){
     assertAdmin(actor);
