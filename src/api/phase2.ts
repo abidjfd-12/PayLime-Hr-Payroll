@@ -31,6 +31,9 @@ export const phase2Api={
  importEmployees:(rows:unknown[])=>api.post<any>('/employees/import',{rows}),
  exportEmployees:()=>api.get<any>('/employees/export'),
  departments:()=>api.get<any>('/departments'),
+ orgChart:()=>api.get<any>('/departments/org-chart'),
+ shiftAssignments:(filters:{employeeId?:string;shiftId?:string}={})=>api.get<any>('/shift-assignments?'+params(filters)),
+ assignShift:(body:{employeeId:string;shiftId:string;date:string})=>api.post<any>('/shift-assignments',body),
  createDepartment:(body:unknown)=>api.post<any>('/departments',body),
  updateDepartment:(id:string,body:unknown,version:number)=>api.patch<any>('/departments/'+encodeURIComponent(id),body,version),
  deleteDepartment:(id:string)=>api.delete<any>('/departments/'+encodeURIComponent(id)),
@@ -43,3 +46,6 @@ export function useLeaveRequests(employeeId?:string){return useQuery({queryKey:[
 export function useLeaveBalances(employeeId:string){return useQuery({queryKey:['paylime','leave','balances',employeeId],queryFn:()=>phase2Api.leaveBalances(employeeId),enabled:!!employeeId});}
 export function useTeamAvailability(start:string,end:string,enabled=true){return useQuery({queryKey:['paylime','leave','team-availability',start,end],queryFn:()=>phase2Api.teamAvailability(start,end),enabled});}
 export function usePhase2Mutation<T>(mutationFn:(input:T)=>Promise<unknown>,invalidate:unknown[][]){const client=useQueryClient();return useMutation({mutationFn,onSuccess:async()=>{await Promise.all(invalidate.map(key=>client.invalidateQueries({queryKey:['paylime',...key]})));}});}
+
+export function useShiftAssignments(filters:{employeeId?:string;shiftId?:string}={}){return useQuery({queryKey:['paylime','shift-assignments',filters],queryFn:()=>phase2Api.shiftAssignments(filters)});}
+export function useAssignShiftMutation(){return usePhase2Mutation((body:{employeeId:string;shiftId:string;date:string})=>phase2Api.assignShift(body),[['shift-assignments'],['resource','shifts']]);}
