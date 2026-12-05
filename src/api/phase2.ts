@@ -22,6 +22,8 @@ export const phase2Api={
  leaveEncashment:(employeeId:string,days:number)=>api.get<any>('/leave/encashment?'+params({employeeId,days})),
  teamAvailability:(start:string,end:string)=>api.get<any>('/leave/team-availability?'+params({start,end})),
  yearRollover:(year:number)=>api.post<any>('/leave/jobs/year-rollover',{year}),
+ employeeDocuments:(id:string)=>api.get<any>('/employees/'+encodeURIComponent(id)+'/documents'),
+ uploadEmployeeDocument:(id:string,file:File,kind:'document'|'photo'='document')=>{const form=new FormData();form.append('file',file);form.append('kind',kind);return api.upload<any>('/employees/'+encodeURIComponent(id)+'/documents',form)},
  employees:()=>api.get<any>('/employees?page=1&pageSize=100'),
  createEmployee:(body:unknown)=>api.post<any>('/employees',body),
  updateEmployee:(id:string,body:unknown,version:number)=>api.patch<any>('/employees/'+encodeURIComponent(id),body,version),
@@ -49,3 +51,6 @@ export function usePhase2Mutation<T,TResult=any>(mutationFn:(input:T)=>Promise<T
 
 export function useShiftAssignments(filters:{employeeId?:string;shiftId?:string}={}){return useQuery({queryKey:['paylime','shift-assignments',filters],queryFn:()=>phase2Api.shiftAssignments(filters)});}
 export function useAssignShiftMutation(){return usePhase2Mutation((body:{employeeId:string;shiftId:string;date:string})=>phase2Api.assignShift(body),[['shift-assignments'],['resource','shifts']]);}
+
+export function useEmployeeDocuments(employeeId:string){return useQuery({queryKey:['paylime','employee-documents',employeeId],queryFn:()=>phase2Api.employeeDocuments(employeeId),enabled:!!employeeId});}
+export function useUploadEmployeeDocumentMutation(employeeId:string){return usePhase2Mutation((v:{file:File;kind:'document'|'photo'})=>phase2Api.uploadEmployeeDocument(employeeId,v.file,v.kind),[['employee-documents',employeeId],['resource','employees']]);}
