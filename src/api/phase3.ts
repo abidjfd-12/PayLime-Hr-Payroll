@@ -88,4 +88,4 @@ export function useProfileRequests(enabled=true){return useQuery({...q(['system'
 export function useRecruitment(enabled=true){return useQuery({...q(['system','recruitment']),queryFn:phase3Api.recruitment,enabled});}
 export function useAssets(enabled=true){return useQuery({...q(['system','assets']),queryFn:phase3Api.assets,enabled});}
 export function useExpenses(enabled=true){return useQuery({...q(['finance','expenses']),queryFn:phase3Api.expenses,enabled});}
-export function usePhase3Mutation<T>(mutationFn:(input:T)=>Promise<unknown>,invalidate:unknown[][]){const client=useQueryClient();return useMutation({mutationFn,onSuccess:async()=>{await Promise.all(invalidate.map(key=>client.invalidateQueries({queryKey:['paylime',...key]}));}});}
+export function usePhase3Mutation<T>(mutationFn:(input:T)=>Promise<unknown>,invalidate:unknown[][]){const client=useQueryClient();return useMutation({mutationFn,onSuccess:async()=>{await Promise.all(invalidate.map(key=>client.invalidateQueries({queryKey:['paylime',...key]})));}});}
