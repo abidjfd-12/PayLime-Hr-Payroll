@@ -1,6 +1,6 @@
 # Prompt 3 — Phase 2 audit
 
-Status: **Phase 2 implementation complete; verification pending final CI run**
+Status: **Phase 2 feature scope complete; CI verified**
 
 ## People
 - Employee list, detail, create, update, archive, reinstate, exit, import and export use the existing People API/service/repository path.
@@ -31,8 +31,8 @@ Status: **Phase 2 implementation complete; verification pending final CI run**
 
 ## Tests and verification
 - Added service tests for employee create/duplicate CNIC/invalid phone-CNIC/import row errors/manager scope; department create/duplicate/delete protection; attendance check-in duplicate/locked month/manual reason/correction transaction; leave create/approve/overlap/locked month/configured weekly offs; and shift create/assignment/permission.
-- The earlier CI run #467 passed the build and all 117 tests before the latest UI query migration, document endpoint and weekly-off test were added. A fresh final CI run is required to approve this phase.
-- CI: https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions
+- Final GitHub Actions run #489 passed npm install, npm run build and npm test after the final code changes. Vitest reported 21 test files and 118 passing tests (0 failures).
+- Verified commit: 646bf22a9f72e233237e19c7ee3a04cbc2ad26cb. CI run #489: https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47517781720
 
 ## Architecture carryover from Phase 1
 The existing application still uses its pre-existing MSW + fetch transport for the API routes. The original Prompt 3 architecture says no MSW and no HTTP, but Phase 1's audit recorded that transport conversion as an unresolved foundation gap. Phase 2 preserved the working endpoints and migrated the specified screens to TanStack Query rather than deleting the transport and breaking other screens. This remains a global Prompt 3 architecture gap and is not claimed as completed by this Phase 2 audit.
