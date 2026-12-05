@@ -12,7 +12,6 @@ import type {Actor} from '../../shared/types';
 const hr:Actor={userId:'USR-0002',name:'Sana Iqbal',role:'HR',employeeId:'EMP-0010',departmentId:'DEP-003'};
 const employee:Actor={userId:'USR-0005',name:'Ayesha Khan',role:'Employee',employeeId:'EMP-0001',departmentId:'DEP-002'};
 const manager:Actor={userId:'USR-0003',name:'Bilal Hussain',role:'Manager',employeeId:'EMP-0009',departmentId:'DEP-002'};
-const admin:Actor={userId:'USR-0001',name:'Abid Ali',role:'Super Admin'};
 beforeEach(async()=>{await resetDemoData();});
 
 describe('Phase 2 People service',()=>{
@@ -24,7 +23,7 @@ describe('Phase 2 People service',()=>{
  });
  it('rejects duplicate CNIC and malformed phone/CNIC fields',async()=>{
   const service=new PeopleService();
-  await expect(service.create({name:'Duplicate CNIC',email:'duplicate@paylime.pk',phone:'0300-7654321',cnic:'35202-0100000-1',departmentId:'DEP-002',designationId:'DES-002',salary:50000},hr)).rejects.toMatchObject({status:409,code:'DUPLICATE_CNIC'});
+  await expect(service.create({name:'Duplicate CNIC',email:'duplicate@paylime.pk',phone:'0300-7654321',cnic:'35202-1000000-1',departmentId:'DEP-002',designationId:'DES-002',salary:50000},hr)).rejects.toMatchObject({status:409,code:'DUPLICATE_CNIC'});
   await expect(service.create({name:'Invalid Employee',email:'bad@paylime.pk',phone:'123',cnic:'bad',departmentId:'DEP-002',designationId:'DES-002',salary:50000},hr)).rejects.toMatchObject({status:422,code:'VALIDATION_ERROR'});
  });
  it('imports valid rows atomically and reports invalid rows by row number',async()=>{
