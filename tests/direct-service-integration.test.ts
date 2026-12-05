@@ -4,6 +4,8 @@ import {db} from '../src/server/db/database';
 import {seedDemoData} from '../src/server/seed';
 import {apiRequest,setSession} from '../src/api/client';
 import {phase2Api} from '../src/api/phase2';
+import {phase3Api} from '../src/api/phase3';
+import {inspectLocalBackend} from '../src/features/system/BackendHealthPage';
 import {authStore,type DemoUser} from '../src/state';
 
 const users:Record<string,DemoUser>={
@@ -18,6 +20,7 @@ afterEach(async()=>{setSession(null);await db.delete();});
 describe('direct service integration',()=>{
  it('authenticates without HTTP and returns the persisted session',async()=>{const fetchSpy=vi.spyOn(globalThis,'fetch');const response=await apiRequest<any>('/auth/login',{method:'POST',body:JSON.stringify({email:'admin@paylime.pk',password:'demo1234'})});expect(response.data.user.email).toBe('admin@paylime.pk');expect(response.data.accessToken).toBeTruthy();expect(fetchSpy).not.toHaveBeenCalled();fetchSpy.mockRestore();});
  it('serves employee pagination and enforces employee self-scope through direct services',async()=>{const all=await apiRequest<any>('/employees?page=1&pageSize=100');expect(all.meta.total).toBe(45);assume(users.employee);const own=await apiRequest<any>('/employees?page=1&pageSize=100');expect(own.meta.total).toBe(1);expect(own.data[0].id).toBe('EMP-0001');});
+ it('runs Phase 3 reports through domain services and exposes local backend health',async()=>{assume(users.admin);const report=await phase3Api.reports('headcount','2026-12');expect((report as any).data.rows.length).toBe(45);const health=await inspectLocalBackend();expect(health.database).toBe('available');expect(health.tables.length).toBeGreaterThan(0);});
  it('completes leave creation and approval through direct domain services',async()=>{assume(users.employee);const created=await phase2Api.createLeave({employeeId:'EMP-0001',leaveTypeId:'LT-01',startDate:'2026-12-07',endDate:'2026-12-08',reason:'Family event'});const request=(created as any).data;expect(request.id).toBeTruthy();assume(users.hr);const approved=await phase2Api.approveLeave(request.id,'Approved');expect((approved as any).data.status).toBe('Approved');});
  it('refreshes and revokes persisted sessions without an HTTP request',async()=>{const login=await apiRequest<any>('/auth/login',{method:'POST',body:JSON.stringify({email:'admin@paylime.pk',password:'demo1234'})});setSession({accessToken:login.data.accessToken,refreshToken:login.data.refreshToken});const refreshed=await apiRequest<any>('/auth/refresh',{method:'POST',body:JSON.stringify({refreshToken:login.data.refreshToken})});expect(refreshed.data.accessToken).toBeTruthy();await apiRequest('/auth/logout',{method:'POST',body:'{}'});await expect(apiRequest('/auth/refresh',{method:'POST',body:JSON.stringify({refreshToken:login.data.refreshToken})})).rejects.toMatchObject({status:401,code:'UNAUTHORIZED'});});
 });
