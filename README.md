@@ -190,3 +190,7 @@ Phase 3 completion QA: GitHub Actions [run #47318338779](https://github.com/abid
 
 
 Phase 1 audit: see [docs/phase-1-audit.md](docs/phase-1-audit.md) for verified scope and the remaining MSW/fetch transport architecture gap. Auth API functions and TanStack Query hooks are in src/api/auth.ts and src/api/hooks/auth.ts.
+
+
+## Prompt 3 — Phase 2
+People, Departments/Designations, Attendance and Leave are API/service/repository-backed. The specified screens now use TanStack Query for server state and mutations. See [docs/phase-2-audit.md](docs/phase-2-audit.md) for implemented workflows, test coverage and the Phase 1 transport architecture carryover.
