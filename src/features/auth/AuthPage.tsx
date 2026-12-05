@@ -34,7 +34,9 @@ export function AuthPage(){
   try{
    const response=await loginMutation.mutateAsync({email:values.email,password:values.password});
    if('requires2FA' in response.data){
+    authStore.getState().setRequire2FA(true);
     const local=login(values.email,values.password);
+    authStore.getState().setRequire2FA(false);
     if(!local.ok)throw new Error(local.message);
     setChallengeToken(response.data.challengeToken);
     setMode('otp');
