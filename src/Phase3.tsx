@@ -3,13 +3,13 @@ import {queryClient} from './api/queryClient';
 import {Download,CheckCircle2,Lock,FileText,Share2,ArrowUpRight,Plus,Search,Clock3,Briefcase,Package,Receipt,Users,Wallet,CalendarDays,Building2,ShieldCheck,Bell,Save,X,Check,Printer,RefreshCw,FileSpreadsheet,Mail,History,UserCheck,AlertTriangle,Trash2} from 'lucide-react';
 import {Card,Button,Stat,Status,Avatar,Segments,Progress,Currency,Modal} from './components';
 import {employees as employeeSeed,departments} from './data';
-import {resetDemoData,settingsStore,authStore,payrollStore,loanStore,recordsStore,employeeStore,departmentStore,attendanceStore,leaveStore,auditStore,notificationStore,recordActivity} from './state';
+import {resetDemoData,settingsStore,authStore,employeeStore,departmentStore,attendanceStore,leaveStore,recordActivity} from './state';
 import {ConfirmDialog} from './components/shared';
 import {calculateSalary,defaultSalaryInputs,type SalaryInputs,type SalaryBreakdown} from './lib/payroll';
 import {deriveAttendanceMetrics,clockMinutes} from './lib/attendance';
 import {exportToCSV,exportToExcel,demoPdf} from './lib/shared';
 import {setSession} from './api/client';
-import {phase2Api,usePhase2Mutation,useEmployees,useDepartments,useAttendanceRows,usePersonalAttendance,useLeaveRequests} from './api/phase2';
+import {phase2Api,usePhase2Mutation,useEmployees,useDepartments,usePersonalAttendance,useLeaveRequests} from './api/phase2';
 import {phase3Api,usePayrollRuns,usePayrollRun,useLoans,useSettlements,useSlips,useEmployeeRecords,useReport,useSystemSettings,useSystemNotifications,useSystemAudit,useLoginHistory,useSessions,useAnnouncements,useRecruitment,useAssets,useExpenses,useProfileRequests,useKpis} from './api/phase3';
 
 type Employee=typeof employeeSeed[number] & Record<string,any>;
@@ -34,8 +34,9 @@ export function Payroll(){
  const runId=String((runsQuery.data as any)?.data?.find((item:any)=>item.period===isoPeriod)?.id??'');
  const runQuery=usePayrollRun(runId),run=(runQuery.data as any)?.data;
  const payItems=useMemo(()=>{if(!run||!Array.isArray(run.items))return[];return run.items.map((item:any)=>{const e=employees.find(x=>x.id===item.employeeId);return{id:String(item.id),version:Number(item.version??1),payrollRunId:String(run.id),employeeId:String(item.employeeId),name:String(item.employeeName??e?.name??item.employeeId),department:String(e?.department??item.departmentId??''),designation:String(e?.role??''),period,gross:Number(item.gross??0),deductions:Number(item.deductions??0),net:Number(item.net??0),runStatus:run.status==='locked'?'Locked':run.status==='approved'?'Approved':'Preview',approvalStatus:['approved','locked'].includes(String(item.status))?'Approved':'Pending',paymentMethod:item.paymentMethod??'Bank',bankDetails:e?.bankDetails??{},breakdown:item.breakdown as SalaryBreakdown,adjustments:item.breakdown as SalaryInputs,lockedAt:run.lockedAt,deductionDetails:item.deductionDetails,taxDetails:item.taxDetails} as PayRecord;});},[run,employees,period]);
- const loans=useMemo(()=>{const data=(loansQuery.data as any)?.data;return Array.isArray(data)?data.map((item:any)=>({...item,employeeName:employees.find(e=>e.id===item.employeeId)?.name??item.employeeId,installment:item.installmentAmount,status:item.status==='active'?'Active':item.status})):[];},[loansQuery.data,employees]);
+ const loans=useMemo(()=>{const data=(loansQuery.data as any)?.data;return Array.isArray(data)?data.map((item:any)=>({...item,employeeName:employees.find(e=>e.id===item.employeeId)?.name??item.employeeId,installment:item.installmentAmount,status:item.status==='active'?'Active':item.status==='paid'?'Completed':item.status})):[];},[loansQuery.data,employees]);
  const records=useMemo(()=>{const data=(settlementsQuery.data as any)?.data;return Array.isArray(data)?data.map((item:any)=>({...item,recordType:'settlement',employeeName:employees.find(e=>e.id===item.employeeId)?.name??item.employeeId,calculation:item,checklist:(item.clearance??[]).map((entry:any)=>({id:entry.id,label:entry.department,done:entry.status==='cleared'}))})):[];},[settlementsQuery.data,employees]);
+ useEffect(()=>{if(!loanEmployee&&employees[0])setLoanEmployee(employees[0].id);if(!settlementEmployee&&employees[0])setSettlementEmployee(employees[0].id);},[employees,loanEmployee,settlementEmployee]);
  const periodRows=getPeriodRecords(payItems,period),totals=runTotals(periodRows),chosen=periodRows.find(x=>x.id===chosenId)||periodRows[0];
  const refreshPayroll=async()=>{await Promise.all([queryClient.invalidateQueries({queryKey:['paylime','payroll','runs']}),queryClient.invalidateQueries({queryKey:['paylime','payroll','run',runId]}),queryClient.invalidateQueries({queryKey:['paylime','finance','loans']}),queryClient.invalidateQueries({queryKey:['paylime','finance','settlements']}),queryClient.invalidateQueries({queryKey:['paylime','payroll','slips']})]);};
  const filtered=useMemo(()=>periodRows.filter(p=>(tab==='All'||(tab==='Ready'?p.approvalStatus==='Approved':tab==='Exceptions'?(p.net<0||(p.paymentMethod==='Bank'&&!p.bankDetails?.iban)):p.approvalStatus==='Pending'))&&(String(p.name).toLowerCase().includes(query.toLowerCase())||p.employeeId.toLowerCase().includes(query.toLowerCase()))),[periodRows,tab,query]);
