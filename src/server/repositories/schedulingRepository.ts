@@ -19,7 +19,7 @@ export class SchedulingRepository {
   softDeleteHoliday(id:string,actorId:string){return this.holidays.softDelete(id,actorId);}
   findHolidayByDate(date:string){return db.tableFor('holidays').where('date').equals(date).filter(r=>!r.deletedAt).first();}
 
-  async listAssignments(filters:{employeeId?:string;shiftId?:string}={}){return db.tableFor('shift_assignments').filter(r=>!r.deletedAt&&(!filters.employeeId||r.employeeId===filters.employeeId)&&(!filters.shiftId||r.shiftId===filters.shiftId)).toArray();}
+  async listAssignments(filters:{employeeId?:string;shiftId?:string;departmentId?:string}={}){const rows=await db.tableFor('shift_assignments').filter(r=>!r.deletedAt&&(!filters.employeeId||r.employeeId===filters.employeeId)&&(!filters.shiftId||r.shiftId===filters.shiftId)).toArray();if(!filters.departmentId)return rows;const result=[];for(const row of rows){const employee=await db.tableFor('employees').get(String(row.employeeId));if(employee?.departmentId===filters.departmentId)result.push(row);}return result;}
   async assignShift(input:{employeeId:string;shiftId:string;date:string},actorId:string){
     const assignments=db.tableFor('shift_assignments'),employees=db.tableFor('employees'),shifts=db.tableFor('shifts');
     return db.transaction('rw',[assignments,employees,shifts],async()=>{
