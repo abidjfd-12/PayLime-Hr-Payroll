@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: PayLime Demo REST API
   version: 1.0.0
-  description: Browser-only MSW contract. Fake authentication and IndexedDB are not production security.
+  description: Historical API/data contract retained for future integrations. The current browser demo executes direct in-process domain services over Dexie; no HTTP server, MSW worker or network endpoint is exposed. Fake authentication and IndexedDB are not production security.
 servers: [{url: /api/v1}]
 security: [{bearerAuth: []}]
 components:
