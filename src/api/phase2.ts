@@ -45,7 +45,7 @@ export function useAttendanceCorrections(){return useQuery({queryKey:['paylime',
 export function useLeaveRequests(employeeId?:string){return useQuery({queryKey:['paylime','leave','requests',employeeId],queryFn:()=>phase2Api.leaveRequests(employeeId)});}
 export function useLeaveBalances(employeeId:string){return useQuery({queryKey:['paylime','leave','balances',employeeId],queryFn:()=>phase2Api.leaveBalances(employeeId),enabled:!!employeeId});}
 export function useTeamAvailability(start:string,end:string,enabled=true){return useQuery({queryKey:['paylime','leave','team-availability',start,end],queryFn:()=>phase2Api.teamAvailability(start,end),enabled});}
-export function usePhase2Mutation<T>(mutationFn:(input:T)=>Promise<unknown>,invalidate:unknown[][]){const client=useQueryClient();return useMutation({mutationFn,onSuccess:async()=>{await Promise.all(invalidate.map(key=>client.invalidateQueries({queryKey:['paylime',...key]})));}});}
+export function usePhase2Mutation<T,TResult=any>(mutationFn:(input:T)=>Promise<TResult>,invalidate:unknown[][]){const client=useQueryClient();return useMutation({mutationFn,onSuccess:async()=>{await Promise.all(invalidate.map(key=>client.invalidateQueries({queryKey:['paylime',...key]})));}});}
 
 export function useShiftAssignments(filters:{employeeId?:string;shiftId?:string}={}){return useQuery({queryKey:['paylime','shift-assignments',filters],queryFn:()=>phase2Api.shiftAssignments(filters)});}
 export function useAssignShiftMutation(){return usePhase2Mutation((body:{employeeId:string;shiftId:string;date:string})=>phase2Api.assignShift(body),[['shift-assignments'],['resource','shifts']]);}
