@@ -7,6 +7,7 @@ const admin:Actor={userId:'USR-ADMIN',name:'Admin',role:'Super Admin'};
 const hr:Actor={userId:'USR-HR',name:'HR',role:'HR'};
 const employee:Actor={userId:'USR-EMP',name:'Employee',role:'Employee',employeeId:'EMP-1'};
 const manager:Actor={userId:'USR-MGR',name:'Manager',role:'Manager',departmentId:'DEP-A'};
+const unscopedManager:Actor={userId:'USR-MGR-UNSCOPED',name:'Unassigned Manager',role:'Manager'};
 const row=(id:string,fields:Record<string,unknown>={}):BaseRecord=>({id,version:1,createdAt:'2026-01-01T00:00:00.000Z',updatedAt:'2026-01-01T00:00:00.000Z',createdBy:'test',updatedBy:'test',deletedAt:null,...fields});
 const service=new SystemService();
 beforeEach(async()=>{await db.delete();await db.open();await db.tableFor('employees').bulkAdd([row('EMP-1',{name:'Employee One',phone:'0300-0000000',departmentId:'DEP-A',status:'active'}),row('EMP-2',{name:'Employee Two',departmentId:'DEP-B',status:'active'})]);});
@@ -21,6 +22,12 @@ describe('Phase 3 system and self-service workflows',()=>{
   await db.tableFor('employee_records').bulkAdd([row('ER-1',{employeeId:'EMP-1',type:'contract'}),row('ER-2',{employeeId:'EMP-2',type:'contract'})]);
   expect((await service.employeeRecords(manager)).map(r=>r.id)).toEqual(['ER-1']);
   expect((await service.employeeRecords(hr)).length).toBe(2);
+ });
+ it('fails closed for manager records and KPIs without a department assignment',async()=>{
+  await db.tableFor('employees').add(row('EMP-UNASSIGNED',{name:'Unassigned'}));
+  await db.tableFor('employee_records').add(row('ER-UNASSIGNED',{employeeId:'EMP-UNASSIGNED',type:'contract'}));
+  await expect(service.employeeRecords(unscopedManager)).rejects.toMatchObject({status:403,code:'DEPARTMENT_SCOPE_REQUIRED'});
+  await expect(service.kpis('2026-12',unscopedManager)).rejects.toMatchObject({status:403,code:'DEPARTMENT_SCOPE_REQUIRED'});
  });
  it('routes profile updates through HR review and applies only allowed fields',async()=>{
   await expect(service.requestProfileChange({salary:999999},employee)).rejects.toMatchObject({status:422,code:'INVALID_PROFILE_FIELD'});
