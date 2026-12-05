@@ -55,7 +55,7 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - `docs/` — schema, ERD, OpenAPI and architecture
 - `src/main.tsx` — application entry point
 - `tailwind.config.ts` — Tailwind theme
-- `.env.example` — future API URL placeholder
+- `.env.example` — optional direct-service latency and fault-simulation controls
 
 ## Included screens
 - Dashboard: three workforce KPIs, payroll methods, attendance area chart, department headcount bars, pending request tabs, new joiners, payroll cost and turnover trends; employee role has a separate net-pay home
