@@ -5,15 +5,14 @@ import {authStore} from '../../state';
 import {useZodForm} from '../../hooks/useZodForm';
 import {z} from 'zod';
 import {FormError,useToast} from '../../components/shared';
-import {api,setSession} from '../../api/client';
+import {setSession} from '../../api/client';
+import {useLoginMutation,useTwoFactorMutation,useForgotPasswordMutation} from '../../api/hooks/auth';
 
 const loginSchema=z.object({email:z.string().email('Enter a valid work email.'),password:z.string().min(6,'Password must contain at least 6 characters.')});
 type LoginValues=z.infer<typeof loginSchema>;
 const forgotSchema=z.object({email:z.string().email('Enter a valid work email.')});
 type ForgotValues=z.infer<typeof forgotSchema>;
 
-type LoginResponse={data:{accessToken?:string;refreshToken?:string;user?:{id:string;name:string;email:string;role:string;employeeId?:string|null};requires2FA?:boolean;challengeToken?:string;message?:string}};
-type SessionResponse={data:{accessToken:string;refreshToken:string;expiresIn:number}};
 
 export function AuthPage(){
  const [mode,setMode]=useState<'login'|'forgot'|'sent'|'otp'>('login');
@@ -25,16 +24,19 @@ export function AuthPage(){
  const verifyOtp=authStore(s=>s.verifyOtp);
  const pendingUser=authStore(s=>s.pendingUser);
  const {show}=useToast();
+ const loginMutation=useLoginMutation();
+ const twoFactorMutation=useTwoFactorMutation();
+ const forgotMutation=useForgotPasswordMutation();
  const form=useZodForm<LoginValues>(loginSchema,{email:'',password:''});
  const forgotForm=useZodForm<ForgotValues>(forgotSchema,{email:''});
 
  const submit=form.handleSubmit(async values=>{
   try{
-   const response=await api.post<LoginResponse>('/auth/login',{email:values.email,password:values.password});
-   if(response.data.requires2FA){
+   const response=await loginMutation.mutateAsync({email:values.email,password:values.password});
+   if('requires2FA' in response.data){
     const local=login(values.email,values.password);
     if(!local.ok)throw new Error(local.message);
-    setChallengeToken(response.data.challengeToken??'');
+    setChallengeToken(response.data.challengeToken);
     setMode('otp');
     return;
    }
@@ -54,7 +56,7 @@ export function AuthPage(){
  const verify=async()=>{
   setOtpError('');
   try{
-   const response=await api.post<SessionResponse>('/auth/2fa/verify',{otp,challengeToken});
+   const response=await twoFactorMutation.mutateAsync({otp,challengeToken});
    if(!response.data.accessToken||!response.data.refreshToken)throw new Error('The demo API returned an incomplete session.');
    if(!verifyOtp(otp))throw new Error('The local demo session could not be completed.');
    setSession({accessToken:response.data.accessToken,refreshToken:response.data.refreshToken});
@@ -65,7 +67,7 @@ export function AuthPage(){
 
  const requestReset=forgotForm.handleSubmit(async values=>{
   try{
-   const response=await api.post<{data:{message:string;demoResetToken:string|null}}>('/auth/forgot-password',{email:values.email});
+   const response=await forgotMutation.mutateAsync({email:values.email});
    setMode('sent');
    if(response.data.demoResetToken)show('Demo reset token: '+response.data.demoResetToken);
    else show(response.data.message);
