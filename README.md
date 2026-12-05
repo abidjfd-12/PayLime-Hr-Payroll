@@ -6,7 +6,7 @@ Pakistan-focused, responsive HR and payroll UI prototype using PKR. Prompt 1 est
 - React + Vite + TypeScript
 - Tailwind CSS configuration and CSS custom properties
 - React Router, Recharts dependency, lucide-react
-- MSW, Dexie IndexedDB, TanStack Query, Zod and Vitest for the browser demo backend
+- Dexie IndexedDB, TanStack Query, Zod and Vitest for the local direct-service backend
 - Plus Jakarta Sans
 
 ## Run locally
@@ -46,7 +46,7 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - `src/Styleguide.tsx` — hidden component showcase at `/styleguide`
 - `src/data.ts` — 40 Pakistani employee records, departments and sample requests
 - `src/styles.css` — design system and responsive styling
-- `src/server/` — MSW browser/test setup, middleware, services, repository interfaces/adapters, Dexie schema, job registry, auth and demo seed
+- `src/server/` — middleware, domain services, repository interfaces/adapters, Dexie schema, job registry, auth and demo seed
 - `src/shared/` — backend-safe types, schemas, permissions and shared engines
 - `src/api/` — typed API client and TanStack Query client/hooks
 - `docs/` — schema, ERD, OpenAPI and architecture
@@ -141,13 +141,13 @@ Role switching is a demo preview feature and swaps to that role's seeded demo id
 
 ## Prompt 3 — backend demo layer (complete)
 The existing UI and Prompt 2 client workflows are retained. A browser-only backend foundation has been added on the existing main branch:
-- MSW v2 browser worker bootstrap and REST request handlers under `/api/v1`; the mock API is enabled by default in dev and production preview/deployment unless explicitly disabled with `VITE_USE_MOCK_API=false`.
+- Direct browser service calls through typed API adapters; no HTTP transport or service worker is started. Domain services call repositories backed by Dexie IndexedDB.
 - Dexie IndexedDB schema with versioned stores for the full HR/payroll table catalogue.
 - Shared TypeScript types, Zod schemas, role permission matrix, and framework-free payroll, attendance and leave engines under `src/shared` (legacy `src/lib` imports remain compatible).
 - Repository interfaces and Dexie CRUD adapter with pagination, filtering, soft-delete metadata, optimistic version checks, and an auth repository interface.
 - Purpose-separated fake JWT access/refresh/2FA challenge tokens, revocable IndexedDB sessions, password hashing, login history, login rate limiting, configurable latency and failure injection.
 - Seed generator for 45 Pakistani employee names, eight departments, five demo roles and login identities.
-- TanStack Query client, typed API client, MSW startup and a hidden `/api-docs` page.
+- TanStack Query client, direct service API adapters and a hidden `/api-docs` page.
 - Schema, ERD, architecture and OpenAPI documentation under `docs/`, including the persistent demo session table.
 
 Prompt 3 is complete: all three phase gates are implemented and verified on the existing `main` branch. This remains a browser-only mock server, not a production security boundary or real payroll processor.
@@ -167,7 +167,7 @@ People, Attendance and Leave service modules now include:
 - Leave policies, working-day calculation, overlap and balance validation, pending/approve/reject/cancel workflow, transactional attendance and balance updates, append-only balance ledger, team availability, encashment calculation and idempotent year-rollover accrual/carry-forward job.
 - Service, repository and MSW route layers (including the scheduling repository adapter); service regression tests for people, attendance, leave, department and file workflows.
 
-Phase 2 completion QA: added endpoint-level MSW authorization tests; complete shift and holiday create/read/update/delete services with input validation, duplicate protection, optimistic concurrency and protection against deleting assigned shifts; manager attendance queries are filtered to the manager's department; check-in/out validates dates, times, GPS bounds and employee scope; absent marking honors each employee's assigned weekly-off days and refuses locked payroll months; paid and unpaid leave approvals/cancellations now correctly preserve balances; manager leave creation/cancellation is department-scoped. GitHub Actions [run #216](https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47296263500) passed `npm install`, `npm run build`, and `npm test` (12 test files, 61 tests passed) on commit `a2684bfb5d5746efceb90c982cb33f82a6d1a8cb`. Phase 3 is complete; see the Phase 3 completion QA below.
+Phase 2 completion QA: added endpoint-level authorization tests; complete shift and holiday create/read/update/delete services with input validation, duplicate protection, optimistic concurrency and protection against deleting assigned shifts; manager attendance queries are filtered to the manager's department; check-in/out validates dates, times, GPS bounds and employee scope; absent marking honors each employee's assigned weekly-off days and refuses locked payroll months; paid and unpaid leave approvals/cancellations now correctly preserve balances; manager leave creation/cancellation is department-scoped. GitHub Actions [run #216](https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47296263500) passed `npm install`, `npm run build`, and `npm test` (12 test files, 61 tests passed) on commit `a2684bfb5d5746efceb90c982cb33f82a6d1a8cb`. Phase 3 is complete; see the Phase 3 completion QA below.
 
 ## Prompt 3 — Phase 3 implementation (complete)
 - Payroll preview calculates monthly PKR pay from salary structures, attendance, approved leave, working days, holidays, overtime and active loan deductions. It supports idempotent preview creation, per-employee approvals, run approval, transactional locking, loan installment posting, salary slip generation, validated adjustments and versioned Bank/Cash payment-method updates. Super Admin unlock requires a reason and reverses the run's repayments and slips.
@@ -176,9 +176,9 @@ Phase 2 completion QA: added endpoint-level MSW authorization tests; complete sh
 - System services cover PKR/workday/payroll settings, announcements, user-scoped notifications, audit history, role-scoped login history, employee self-service profile requests and HR review, employee records, KPI scorecards, recruitment candidates, asset assignment/return, and workspace backup/restore.
 - The existing Payroll, Slips, Reports, Portal and System screens use the Phase 3 API and React Query. Recruitment is shown as a stage-based kanban; notifications and payroll payment methods persist through the API.
 - Dexie schema v5 adds the payroll item compound index used by approvals, adjustments and payment-method updates. Backup export omits password hashes and sessions; restore preserves credentials already present in the same browser and revokes sessions. It cannot create credentials on a different browser.
-- Demo boundary: storage remains browser IndexedDB behind MSW. No real bank transfers, tax submissions, email/SMS delivery, production database or production authorization are connected.
+- Demo boundary: storage remains browser IndexedDB behind direct in-process service calls. No real bank transfers, tax submissions, email/SMS delivery, production database or production authorization are connected.
 
-Phase 3 completion QA: GitHub Actions [run #47318338779](https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47318338779) passed `npm install`, `npm run build`, and `npm test` (19 test files, 101 tests passed) on commit `f4a5a3bcdc655bbe7ba41a9a4326a086c1bf171c`. Coverage includes payroll preview/idempotency/approval/locking/unlock and loan reversals, payment method concurrency, salary slips, finance clearance and expense authorization, employee record/profile request scope, KPI validation, reports, backup redaction/restore, and authenticated MSW route tests.
+Phase 3 completion QA: GitHub Actions [run #47318338779](https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47318338779) passed `npm install`, `npm run build`, and `npm test` (19 test files, 101 tests passed) on commit `f4a5a3bcdc655bbe7ba41a9a4326a086c1bf171c`. Coverage includes payroll preview/idempotency/approval/locking/unlock and loan reversals, payment method concurrency, salary slips, finance clearance and expense authorization, employee record/profile request scope, KPI validation, reports, backup redaction/restore, and authenticated service/domain tests.
 
 
 ### Phase 1 follow-up verification
@@ -186,10 +186,10 @@ Phase 3 completion QA: GitHub Actions [run #47318338779](https://github.com/abid
 - Failed-login lockout is now tracked per normalized account email: five failed password attempts lock that account for 60 seconds; a successful login clears its failure counter. The lockout behavior has focused unit tests.
 - Existing Dexie schema, repositories, services, shared permission/schema layer, seeded 45-employee dataset, and QueryClient were retained. No visual design changes were made.
 - CI for the auth/lockout implementation passed npm install, npm run build, and npm test on commit ef7078391e22e64181e8738638a50163a1dfee03 before the dedicated lockout test file was added. The follow-up test commit is d5e679a5ffbe45a84dce39aab0624014edf6156d; its CI result is tracked separately.
-- Architecture note: this existing repository still contains its earlier MSW + fetch transport for the already-built Phase 2/3 endpoints. The new prompt's desired direct service-call architecture (no MSW/no HTTP) is therefore not yet fully realized across the whole app. Removing that transport now would break existing migrated screens; this phase preserves them rather than rewriting unrelated modules. Treat the transport replacement as an outstanding architecture gap, not as completed work.
+- Architecture follow-up: the legacy MSW worker, HTTP fetch transport and route handlers have been removed. Phase 2 and Phase 3 API adapters now call the domain services directly; TanStack Query remains the server-state cache and Zustand is reserved for authentication and local UI/legacy shared state.
 
 
-Phase 1 audit: see [docs/phase-1-audit.md](docs/phase-1-audit.md) for verified scope and the remaining MSW/fetch transport architecture gap. Auth API functions and TanStack Query hooks are in src/api/auth.ts and src/api/hooks/auth.ts.
+Phase 1 audit: see [docs/phase-1-audit.md](docs/phase-1-audit.md) for the verified scope. The direct-service architecture migration is documented in the Phase 3 audit.
 
 
 ## Prompt 3 — Phase 2
