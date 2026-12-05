@@ -60,3 +60,14 @@ Coverage includes direct-service integration (no fetch transport), employee row 
 
 ## Demo boundary
 PayLime still persists to browser IndexedDB (Dexie). This is not a production-hosted backend or production authentication boundary. It does not execute bank transfers, tax submissions, or real email/SMS delivery. No Phase 4 work was started.
+
+
+## Post-audit hardening — missing role scope fails closed
+
+A strict review of the role-scoped read paths found that a Manager actor without a department assignment could receive unfiltered reports, and could potentially read unassigned employee records/KPIs. An Employee actor without a linked employee profile could also match expense rows with a missing employeeId. These were corrected on the existing main branch:
+- ReportsService rejects Manager report requests without a department assignment (403 DEPARTMENT_SCOPE_REQUIRED).
+- SystemService rejects Manager employee-record and KPI reads without a department assignment.
+- FinanceService rejects Employee expense reads when no employee profile is linked (403 ROW_SCOPE_DENIED).
+- Regression tests were added for all three fail-closed cases.
+
+The six implementation/test file commits are on main. A fresh CI run for these changes is still required before marking this addendum verified. Manual browser interaction testing has not been executed through this GitHub-only workflow; automated service and integration tests remain the available verification path.
