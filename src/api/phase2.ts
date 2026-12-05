@@ -54,3 +54,5 @@ export function useAssignShiftMutation(){return usePhase2Mutation((body:{employe
 
 export function useEmployeeDocuments(employeeId:string){return useQuery({queryKey:['paylime','employee-documents',employeeId],queryFn:()=>phase2Api.employeeDocuments(employeeId),enabled:!!employeeId});}
 export function useUploadEmployeeDocumentMutation(employeeId:string){return usePhase2Mutation((v:{file:File;kind:'document'|'photo'})=>phase2Api.uploadEmployeeDocument(employeeId,v.file,v.kind),[['employee-documents',employeeId],['resource','employees']]);}
+
+export function useDepartmentTree(){return useQuery({queryKey:['paylime','departments','org-chart'],queryFn:phase2Api.orgChart});}
