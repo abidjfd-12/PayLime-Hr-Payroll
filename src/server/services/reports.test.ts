@@ -5,6 +5,7 @@ import {ReportsService}from'./reports';
 import type{Actor,BaseRecord}from'../../shared/types';
 const manager:Actor={userId:'USR-MGR',name:'Manager',role:'Manager',departmentId:'DEP-A'};
 const accountant:Actor={userId:'USR-ACC',name:'Accountant',role:'Accountant'};
+const unscopedManager:Actor={userId:'USR-MGR-UNSCOPED',name:'Unassigned Manager',role:'Manager'};
 const row=(id:string,fields:Record<string,unknown>={}):BaseRecord=>({id,version:1,createdAt:'2026-12-01T00:00:00.000Z',updatedAt:'2026-12-01T00:00:00.000Z',createdBy:'test',updatedBy:'test',deletedAt:null,...fields});
 const service=new ReportsService();
 beforeEach(async()=>{await db.delete();await db.open();});
@@ -29,6 +30,10 @@ describe('Phase 3 computed reports',()=>{
   const tax=await service.get('tax','2026-12',undefined,accountant)as any;expect(tax.totalTax).toBe(5000);
   const loans=await service.get('loans','2026-12',undefined,accountant)as any;expect(loans.outstanding).toBe(10000);
   const overtime=await service.get('overtime','2026-12',undefined,accountant)as any;expect(overtime.totalMinutes).toBe(60);
+ });
+ it('fails closed when a manager has no department assignment',async()=>{
+  await db.tableFor('employees').add(row('EMP-UNASSIGNED',{name:'Unassigned employee',status:'active'}));
+  await expect(service.get('payroll','2026-12',undefined,unscopedManager)).rejects.toMatchObject({status:403,code:'DEPARTMENT_SCOPE_REQUIRED'});
  });
  it('rejects invalid periods and unsupported report names',async()=>{
   await expect(service.get('payroll','2026-13',undefined,accountant)).rejects.toMatchObject({status:422,code:'INVALID_PERIOD'});
