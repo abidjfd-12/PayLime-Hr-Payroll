@@ -1,6 +1,6 @@
 # PayLime HR & Payroll — Prompt 3 Phase 3 audit
 
-<badge>COMPLETE — APPROVED</badge>
+**Status: COMPLETE — APPROVED**
 
 Repository: abidjfd-12/PayLime-Hr-Payroll  
 Branch: main  
