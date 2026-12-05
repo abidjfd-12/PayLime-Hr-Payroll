@@ -15,7 +15,7 @@ const reports=new ReportsService();
 const system=new SystemService();
 const q=(key:unknown[])=>({queryKey:['paylime',...key]});
 const result=<T,>(data:T)=>({data});
-function currentActor():Actor{
+export function currentActor():Actor{
  const state=authStore.getState(),user=state.user;
  if(!state.authenticated||!user)throw Object.assign(new Error('Sign in to continue.'),{status:401,code:'UNAUTHENTICATED'});
  const employee=employeeStore.getState().items.find((item:any)=>item.id===user.employeeId);
