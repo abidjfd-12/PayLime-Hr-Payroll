@@ -27,7 +27,7 @@ export default function BackendHealthPage(){
       </div>
       <Card><div className="page-head"><div><h2>Table status</h2><p>Record counts from the active IndexedDB database.</p></div><Status value="All checks passed"/></div>
         <div className="table-wrap"><table><thead><tr><th>Table</th><th>Records</th><th>Status</th></tr></thead><tbody>
-          {health.data.tables.map(table=><tr key={table.name}><td>{table.name.replaceAll('_',' ')}</td><td>{table.count.toLocaleString()}</td><td><span className="status success">Available</span></td></tr>)}
+          {health.data.tables.map(table=><tr key={table.name}><td>{table.name.replace(/_/g,' ')}</td><td>{table.count.toLocaleString()}</td><td><span className="status success">Available</span></td></tr>)}
         </tbody></table></div>
       </Card>
       <p className="muted"><Clock3 size={14}/> Last checked {new Date(health.data.checkedAt).toLocaleString()}</p>
