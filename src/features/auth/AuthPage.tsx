@@ -29,20 +29,23 @@ export function AuthPage(){
  const forgotForm=useZodForm<ForgotValues>(forgotSchema,{email:''});
 
  const submit=form.handleSubmit(async values=>{
-  const local=login(values.email,values.password);
-  if(!local.ok){form.setError('root',{message:local.message});return;}
   try{
    const response=await api.post<LoginResponse>('/auth/login',{email:values.email,password:values.password});
    if(response.data.requires2FA){
+    const local=login(values.email,values.password);
+    if(!local.ok)throw new Error(local.message);
     setChallengeToken(response.data.challengeToken??'');
     setMode('otp');
     return;
    }
    if(!response.data.accessToken||!response.data.refreshToken)throw new Error('The demo API returned an incomplete session.');
+   const local=login(values.email,values.password);
+   if(!local.ok)throw new Error(local.message);
    setSession({accessToken:response.data.accessToken,refreshToken:response.data.refreshToken});
    show('Signed in through the PayLime demo API.');
    nav('/');
   }catch(error){
+   setSession(null);
    authStore.getState().logout();
    form.setError('root',{message:error instanceof Error?error.message:'Unable to sign in to the demo API.'});
   }
