@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { resetDemoData } from '../seed';
 import { requireActor } from '../middleware/auth';
-import { requestId, simulateLatency, checkLoginRateLimit, injectFailure } from '../middleware/pipeline';
+import { requestId, simulateLatency, isLoginLocked, recordLoginFailure, clearLoginFailures, injectFailure } from '../middleware/pipeline';
 import { createDemoToken, verifyAccessToken } from '../security/jwt';
 import { authenticate, changePassword, createPasswordReset, resetPassword, getCurrentUser, getSessions, getLoginHistory, issueSession, revokeSession, isSessionActive, getActorByEmail } from '../services/auth';
 import { loginSchema } from '../../shared/schemas';
@@ -26,10 +26,19 @@ export const handlers = [
     try {
       await simulateLatency();
       injectFailure();
-      if(!checkLoginRateLimit('demo-login')) return HttpResponse.json({error:{code:'RATE_LIMITED',message:'Too many login attempts. Try again in 60 seconds.',requestId:id}},{status:429});
       const parsed=loginSchema.safeParse(await request.json());
       if(!parsed.success) return HttpResponse.json({error:{code:'VALIDATION_ERROR',message:'Check the submitted fields',fields:Object.fromEntries(parsed.error.issues.map(x=>[String(x.path[0]),x.message])),requestId:id}},{status:422});
-      const result=await authenticate(parsed.data.email,parsed.data.password);if('user'in result){const actor:Actor={userId:String(result.user.id),name:String(result.user.name),role:result.user.role as Actor['role'],employeeId:result.user.employeeId as string|null};await auditMutation(actor,'login','auth','users',actor.userId,null,{email:parsed.data.email,role:actor.role});}return ok(result);
+      const key=parsed.data.email.trim().toLowerCase();
+      if(isLoginLocked(key)) return HttpResponse.json({error:{code:'RATE_LIMITED',message:'Too many failed login attempts. Try again in 60 seconds.',requestId:id}},{status:429});
+      let result;
+      try { result=await authenticate(parsed.data.email,parsed.data.password); }
+      catch(authError) {
+        if((authError as {status?:number}).status===401)recordLoginFailure(key);
+        throw authError;
+      }
+      clearLoginFailures(key);
+      if('user'in result){const actor:Actor={userId:String(result.user.id),name:String(result.user.name),role:result.user.role as Actor['role'],employeeId:result.user.employeeId as string|null};await auditMutation(actor,'login','auth','users',actor.userId,null,{email:parsed.data.email,role:actor.role});}
+      return ok(result);
     } catch(e) { return error(e,id); }
   }),
   http.post('*/api/v1/auth/refresh', async ({request}) => {
