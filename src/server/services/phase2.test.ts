@@ -18,7 +18,7 @@ describe('Phase 2 People service',()=>{
  it('creates an employee with a generated EMP code and probation date',async()=>{
   const service=new PeopleService();
   const result=await service.create({name:'Test Employee',email:'phase2.person@paylime.pk',phone:'0300-7654321',cnic:'42101-7654321-8',departmentId:'DEP-002',designationId:'DES-002',salary:80000,status:'probation',joinDate:'2026-12-01'},hr);
-  expect(result.id).toMatch(/^EMP-\\d{4}$/);
+  expect(result.id).toBe('EMP-0046');
   expect(result.probationEndDate).toBe('2027-03-01');
  });
  it('rejects duplicate CNIC and malformed phone/CNIC fields',async()=>{
@@ -47,7 +47,7 @@ describe('Phase 2 Departments service',()=>{
  it('creates a department and returns it in the hierarchy',async()=>{
   const service=new DepartmentService();
   const created=await service.create({name:'Product Design',parentId:'DEP-002'},hr);
-  expect((await service.tree()).some(row=>row.id===created.id)).toBe(true);
+  expect((await service.tree()).some(row=>row.id==='DEP-002'&&Array.isArray(row.children)&&row.children.some((child:any)=>child.id===created.id))).toBe(true);
  });
  it('rejects duplicate names and blocks deleting a populated department',async()=>{
   const service=new DepartmentService();
