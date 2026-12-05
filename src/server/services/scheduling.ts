@@ -1,4 +1,4 @@
-import { shiftSchema, holidaySchema } from '../../shared/schemas';
+import { shiftSchema, holidaySchema, shiftAssignmentSchema } from '../../shared/schemas';
 import type { Actor, BaseRecord } from '../../shared/types';
 import { SchedulingRepository } from '../repositories/schedulingRepository';
 
@@ -54,5 +54,18 @@ export class SchedulingService {
     assertAdmin(actor);
     if(!await repository.getHoliday(id)) throw fail(404,'NOT_FOUND','Holiday not found');
     await repository.softDeleteHoliday(id,actor.userId); return {id,deleted:true};
+  }
+
+  async listAssignments(filters:{employeeId?:string;shiftId?:string},actor:Actor){
+    if(!['HR','Super Admin','Manager'].includes(actor.role))throw fail(403,'FORBIDDEN','Shift assignments are not available to this role');
+    const rows=await repository.listAssignments(filters);
+    if(actor.role==='Manager')return rows.filter(async row=>row.departmentId===actor.departmentId);
+    return rows;
+  }
+  async assignShift(input:unknown,actor:Actor){
+    assertAdmin(actor);
+    const parsed=shiftAssignmentSchema.safeParse(input);
+    if(!parsed.success)throw validationError('Shift assignment details are invalid',parsed.error.issues);
+    return repository.assignShift(parsed.data,actor.userId);
   }
 }
