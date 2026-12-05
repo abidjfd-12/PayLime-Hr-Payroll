@@ -36,6 +36,7 @@ export const phase3Api={
  loans:async()=>result(await finance.loans(currentActor())),
  createLoan:async(body:unknown)=>result(await finance.createLoan(body,currentActor())),
  updateLoan:async(id:string,body:unknown)=>result(await finance.updateLoan(id,body,currentActor())),
+ recordLoanRepayment:async(id:string,body:unknown)=>result(await finance.recordLoanRepayment(id,body,currentActor())),
  settlements:async()=>result(await finance.settlements(currentActor())),
  createSettlement:async(body:unknown)=>result(await finance.calculateSettlement(body,currentActor())),
  approveSettlement:async(id:string)=>result(await finance.approveSettlement(id,currentActor())),
