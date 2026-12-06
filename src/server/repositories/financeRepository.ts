@@ -24,5 +24,6 @@ export class FinanceRepository{
    return updated;
   });
  }
+ async createSettlementWithClearance(settlement:BaseRecord,clearance:BaseRecord[]){return db.transaction('rw',db.tableFor('final_settlements'),db.tableFor('clearance_items'),async()=>{await db.tableFor('final_settlements').add(settlement);await db.tableFor('clearance_items').bulkAdd(clearance);return settlement;});}
  async saveClearance(row:BaseRecord){await db.tableFor('clearance_items').put(row);return row;}
 }
