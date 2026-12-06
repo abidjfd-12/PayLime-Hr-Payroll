@@ -36,6 +36,8 @@ describe('Phase 3 system and self-service workflows',()=>{
   await service.reviewProfileRequest(String(request.id),{status:'approved'},hr);
   const saved=await db.tableFor('employees').get('EMP-1');
   expect(saved?.name).toBe('Updated Name');expect(saved?.phone).toBe('0311-1111111');expect(saved?.salary).toBeUndefined();
+  expect((await db.tableFor('audit_logs').toArray()).some(x=>x.entityId===request.id&&x.action==='review')).toBe(true);
+  expect((await db.tableFor('notifications').toArray()).some(x=>x.recipientUserId===hr.userId)).toBe(true);
  });
  it('stores KPI scorecards and scopes manager and employee reads',async()=>{
   await db.tableFor('employees').bulkAdd([row('EMP-3',{name:'Other',departmentId:'DEP-B'} )]);
