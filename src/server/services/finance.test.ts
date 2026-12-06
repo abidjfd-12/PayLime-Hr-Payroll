@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import {beforeEach,describe,expect,it}from'vitest';
 import {db}from'../db/database';
 import {FinanceService}from'./finance';
+import {FinanceRepository}from'../repositories/financeRepository';
 import type{Actor,BaseRecord}from'../../shared/types';
 const accountant:Actor={userId:'USR-ACC',name:'Accounts',role:'Accountant'};
 const employee:Actor={userId:'USR-EMP',name:'Employee',role:'Employee',employeeId:'EMP-1'};
