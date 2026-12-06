@@ -1,73 +1,46 @@
 # PayLime HR & Payroll — Prompt 3 Phase 3 audit
 
-**Status: COMPLETE — APPROVED**
+**Status: IMPLEMENTATION PRESENT; FINAL ACCEPTANCE NOT YET VERIFIED**
 
 Repository: abidjfd-12/PayLime-Hr-Payroll  
 Branch: main  
-Verified repository snapshot: ffff7aabaff3dcf3a5e74a6f5a3c1958d919b90d  
-GitHub Actions: run #573 — SUCCESS (npm install, build, and test all passed)
+Documentation review follows the README correction commit `58109ec805a14c5bd1d6ba20d565e80f63cc13e3`.
 
-## Delivered scope
+## Implemented areas reviewed
 
-### Payroll
-- Direct-service payroll run listing, monthly preview and salary calculation.
-- Per-employee approval, run approval, lock/unlock workflow and unlock reason.
-- Versioned adjustments and Bank/Cash payment method changes.
-- Locking posts loan instalments and generates salary slips; unlocking reverses the generated repayments/slips.
-- Payroll screens derive displayed runs and items from TanStack Query data, not Zustand payroll stores.
+- Payroll preview, employee/run approval, locking/unlocking, adjustments, payment method changes, generated salary slips and loan installment posting.
+- Loans, manual repayments, final settlement calculation/approval and clearance workflow.
+- Reports for payroll, attendance, leave, headcount, tax, loans and overtime.
+- Employee portal reads, profile update requests, employee records and contract-expiry jobs.
+- System settings, notifications, audit history, announcements, profile requests, recruitment, KPI, assets, expenses and backup/restore.
+- Dexie repositories, direct service calls, fake latency/failure injection, TanStack Query migration and Backend Health page.
+- Manager scope hardening for reports, employee records and KPI reads; employee expense reads fail closed when employee profile is not linked.
 
-### Finance
-- Loan and advance creation/update, outstanding balances and repayment history.
-- Manual repayments now persist transactionally to the loan balance and loan-installment ledger; overpayments and invalid amounts are rejected.
-- Final settlement calculation and approval, with clearance items included in settlement reads.
-- Settlement approval remains blocked until all required clearance items are complete.
-- Expense submission and Accountant/Super Admin review.
-- Finance screens use query-backed service results and invalidate affected queries after mutations.
+## Automated verification evidence
 
-### Reports and employee portal
-- Payroll, attendance, leave, headcount, tax, loans and overtime reports.
-- Payroll reporting uses locked runs only; Manager reports are department-scoped.
-- Employee portal reads salary slips, attendance, leave requests/balances, employee records and announcements from direct service queries.
-- Profile changes are submitted for HR review.
+GitHub Actions run #581 on commit `ce28e4b6de5dfd17dc8fe389fa8578e518d0946a` passed:
+- `npm install`
+- `npm run build`
+- `npm test`
+- 20 test files and 116 tests passed
 
-### System administration
-- Workspace/company/payroll/attendance settings.
-- Notifications and read state, audit history, login history and sessions.
-- Announcements, employee records, KPI scorecards, recruitment candidates and asset assignment/return.
-- Super Admin backup/restore with validation and session revocation.
-- Added Settings → Backend Health, showing Dexie availability, schema version, table record counts and last check time.
+Run: https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47564869579
 
-## Architecture requirement closed
-- Removed the MSW worker, route handlers and MSW dependency.
-- Removed HTTP fetch transport and mock-worker startup scripts.
-- App startup now seeds Dexie directly before React mounts.
-- Phase 2 and Phase 3 adapters call People, Department, Attendance, Leave, Scheduling, Payroll, Finance, Reports and System domain services directly.
-- Generic resource/auth compatibility calls dispatch directly to services; no HTTP request or service worker is used.
-- The direct auth facade enforces normalized-email lockout after five failed attempts, validates signed demo access tokens against persisted sessions, automatically refreshes expired access tokens, and retains sessions on transient refresh errors.
-- Direct service requests apply the configured latency simulation and optional injected failure/offline modes.
-- TanStack Query is the source of truth for Phase 3 domain data. Zustand is no longer used as a mirror for Payroll, Slips, Reports, Portal or System records.
+## Remaining acceptance gaps — do not mark Prompt 3 fully approved yet
 
-## Verification
+The following requirements have not been proven complete by the available repository/CI evidence:
 
-GitHub Actions run #581 on commit ce28e4b6de5dfd17dc8fe389fa8578e518d0946a passed:
-- npm install
-- npm run build
-- npm test
-- 20 test files passed
-- 116 tests passed
+1. **Endpoint-wide Zod/audit/notification coverage.** The finance service currently performs hand-written checks and accepts `any` inputs in several methods; service-level audit and notification writes are not consistently performed by every domain mutation. Generic API CRUD auditing does not prove coverage of all specialized service methods.
+2. **Atomic multi-table workflows.** Loan repayment, settlement approval and backup restore use Dexie transactions. However, settlement creation currently writes the settlement and clearance rows in separate operations; employee exit and profile-request approval also perform related writes separately. These need transactional repository methods and rollback tests.
+3. **Complete payroll immutability matrix.** The lock guard is present in attendance/leave/salary paths, but every mutation route that can affect a locked period needs an explicit regression test.
+4. **Full per-endpoint test matrix.** The 116 passing tests are useful automated evidence, but do not establish one happy-path and one failure-path test for every endpoint listed in Prompt 3.
+5. **Manual browser acceptance.** Actual browser interactions across admin, manager, accountant and employee roles have not been executed in this workflow. Responsive visual parity and retry/error/loading UI therefore remain unverified.
+6. **Exact seed/README consistency.** The seed generator contains 45 names; older README descriptions contained 40-person references and are corrected in the README update.
 
-Coverage includes direct-service integration (no fetch transport), employee row scoping, leave creation/approval, automatic access-token refresh, persisted session revocation, direct API login lockout and two-factor verification, report queries, backend health, transactional loan repayments, settlement clearance, locked-run reporting and Manager department scoping.
+## Architecture and production boundary
 
-## Demo boundary
-PayLime still persists to browser IndexedDB (Dexie). This is not a production-hosted backend or production authentication boundary. It does not execute bank transfers, tax submissions, or real email/SMS delivery. No Phase 4 work was started.
+The application remains a browser-only Dexie/IndexedDB demo backend. It is not a production-hosted API or shared Postgres database. Demo tokens are not production JWT security. No real bank transfer, tax filing or email/SMS delivery occurs. Do not store real employee CNIC, bank or payroll data in this demo.
 
+## Acceptance decision
 
-## Post-audit hardening — missing role scope fails closed
-
-A strict review of the role-scoped read paths found that a Manager actor without a department assignment could receive unfiltered reports, and could potentially read unassigned employee records/KPIs. An Employee actor without a linked employee profile could also match expense rows with a missing employeeId. These were corrected on the existing main branch:
-- ReportsService rejects Manager report requests without a department assignment (403 DEPARTMENT_SCOPE_REQUIRED).
-- SystemService rejects Manager employee-record and KPI reads without a department assignment.
-- FinanceService rejects Employee expense reads when no employee profile is linked (403 ROW_SCOPE_DENIED).
-- Regression tests were added for all three fail-closed cases.
-
-The six implementation/test file commits are on main. GitHub Actions run #581 passed on commit `ce28e4b6de5dfd17dc8fe389fa8578e518d0946a`: npm install, production build, and all 116 tests passed across 20 test files. The new regression cases passed. Manual browser interaction testing has not been executed through this GitHub-only workflow; automated service and integration tests remain the available verification path.
+**Prompt 3 is not fully accepted until the remaining gaps above are closed and a fresh CI run passes.** The successful 116-test run verifies the code at its own commit, not later documentation-only commits and not manual browser behaviour.
