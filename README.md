@@ -47,7 +47,7 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 - `src/data/index.ts` — structured mock-data entry point
 - `src/styles/index.css` — global styles entry point (buttons, cards, stats, statuses, fields, avatars/stacks, tabs, notched tabs, filters, list/detail rows, progress, currency, charts, modal, toast, skeleton, empty/error states, OTP input)
 - `src/Styleguide.tsx` — hidden component showcase at `/styleguide`
-- `src/data.ts` — 40 Pakistani employee records, departments and sample requests
+- `src/data.ts` — 45 Pakistani employee records, departments and sample requests
 - `src/styles.css` — design system and responsive styling
 - `src/server/` — middleware, domain services, repository interfaces/adapters, Dexie schema, job registry, auth and demo seed
 - `src/shared/` — backend-safe types, schemas, permissions and shared engines
@@ -59,7 +59,7 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 
 ## Included screens
 - Dashboard: three workforce KPIs, payroll methods, attendance area chart, department headcount bars, pending request tabs, new joiners, payroll cost and turnover trends; employee role has a separate net-pay home
-- People: 40-person searchable/filterable directory, responsive master-detail profiles, Profile / Employment / Documents / Bank / History tabs, salary breakdown, add/edit employee modal and visual CSV/Excel import dialog
+- People: 45-person searchable/filterable directory, responsive master-detail profiles, Profile / Employment / Documents / Bank / History tabs, salary breakdown, add/edit employee modal and visual CSV/Excel import dialog
 - Departments & roles: department cards, reporting org chart, role member counts and permission summaries
 - Attendance: monthly heatmap with icon-labelled legend, department-filtered attendance register, daily summary, shift roster, correction approval queue and mobile check-in/GPS preview
 - Leave: annual/casual/sick leave balance rings, team availability calendar, pending/approved/declined approval queue and apply-leave form
@@ -81,7 +81,7 @@ Tokens are in `src/styles.css`; Tailwind extensions are in `tailwind.config.ts`.
 A GitHub Actions workflow at `.github/workflows/build.yml` installs dependencies and runs `npm run build` and `npm test` on pushes and pull requests to `main`. Run `npm test` locally for payroll and attendance formula regression tests. Phase 1 build: run #28. Phase 2 build: run #50 for commit `e83eacb9bb9c278a712add25883e69b1c06aa83e` (npm install ✓, npm run build ✓). Phase 3 implementation and build verification are tracked in [pull request #4](https://github.com/abidjfd-12/PayLime-Hr-Payroll/pull/4).
 
 ## Phase gate
-Prompt 2 Phase 1, Phase 2 and Phase 3 are implemented in the existing app. This remains a client-side demo prototype; localStorage and demo calculations are not production payroll processing, authentication or authorization.
+Prompt 2 Phase 1, Phase 2 and Phase 3 are implemented in the existing app. Prompt 3 adds the browser-only layered demo backend; see `docs/phase-3-audit.md` for verified scope and remaining acceptance limitations. This remains a client-side demo prototype; localStorage and demo calculations are not production payroll processing, authentication or authorization.
 
 ## Phase 3 — payroll, records, reports and employee portal
 - Payroll is calculated from persisted employee salary data using a transparent PKR engine. Gross includes prorated basic salary, house rent, medical, transport, other allowances, overtime, bonus, commission and arrears. Absence and unpaid leave use the configured basic-salary daily rate (basic / 30); half-days are half a daily rate; late minutes use the daily rate proportionally across an 8-hour shift. Deductions also include progressive annual demo tax slabs, configurable EOBI, provident fund, loan installments and advance recovery. Amounts are rounded to whole PKR.
