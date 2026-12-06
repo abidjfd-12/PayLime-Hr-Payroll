@@ -16,6 +16,8 @@ describe('Phase 3 finance workflows',()=>{
   const loan=await service.createLoan({employeeId:'EMP-1',principal:30000,installmentAmount:5000,type:'loan'},accountant);
   const advance=await service.createLoan({employeeId:'EMP-1',principal:10000,installmentAmount:2500,type:'advance'},accountant);
   expect(loan.outstanding).toBe(30000);expect(advance.type).toBe('advance');
+  expect((await db.tableFor('audit_logs').toArray()).some(x=>x.entityId===loan.id&&x.action==='create')).toBe(true);
+  expect((await db.tableFor('notifications').toArray()).some(x=>x.recipientUserId===accountant.userId&&x.body?.toString().includes(String(loan.id)))).toBe(true);
   await expect(service.updateLoan(String(loan.id),{installmentAmount:'invalid'},accountant)).rejects.toMatchObject({status:422,code:'VALIDATION_ERROR'});
   await expect(service.updateLoan(String(loan.id),{status:'closed'},accountant)).rejects.toMatchObject({status:409,code:'LOAN_BALANCE_REMAINING'});
   await expect(service.createLoan({employeeId:'EMP-1',principal:1000,installmentAmount:2000},accountant)).rejects.toMatchObject({status:422,code:'VALIDATION_ERROR'});
@@ -66,4 +68,11 @@ describe('Phase 3 finance workflows',()=>{
   const reviewed=await service.reviewExpense(String(own.id),{status:'approved'},accountant);
   expect(reviewed.status).toBe('approved');
  });
+ it('rejects malformed finance inputs before writing domain rows',async()=>{
+  await expect(service.createLoan({employeeId:'EMP-1',principal:'NaN',installmentAmount:10},accountant)).rejects.toMatchObject({status:422,code:'VALIDATION_ERROR'});
+  await expect(service.createExpense({employeeId:'EMP-1',amount:-1},accountant)).rejects.toMatchObject({status:422,code:'VALIDATION_ERROR'});
+  expect(await db.tableFor('loans').count()).toBe(0);
+  expect(await db.tableFor('expense_claims').count()).toBe(0);
+ });
+
 });
