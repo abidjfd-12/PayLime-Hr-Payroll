@@ -19,9 +19,9 @@ export class FinanceService{
   const daily=Math.round(Number(employee.salary??0)/30),pendingSalary=daily*days,leaveEncashment=daily*leaveDays,available=pendingSalary+leaveEncashment;
   const loans=(await repository.list('loans')).data.filter(l=>l.employeeId===employeeId&&l.status==='active'&&!l.deletedAt);
   const outstanding=loans.reduce((sum,l)=>sum+Math.max(0,Number(l.outstanding??0)),0),loanRecovery=Math.min(available,outstanding),noticeShortfall=Math.min(requestedNotice*daily,Math.max(0,available-loanRecovery)),netSettlement=Math.max(0,available-loanRecovery-noticeShortfall);
-  const result=await repository.create('final_settlements',row('SET-'+crypto.randomUUID(),{employeeId,pendingSalary,leaveEncashment,loanRecovery,noticeShortfall,netSettlement,status:'draft',pendingSalaryDays:days,leaveDays,noticeShortfallDays:requestedNotice,reason:String(input.reason??'Final settlement'),exitDate,createdBy:actor.userId}));
+  const result=row('SET-'+crypto.randomUUID(),{employeeId,pendingSalary,leaveEncashment,loanRecovery,noticeShortfall,netSettlement,status:'draft',pendingSalaryDays:days,leaveDays,noticeShortfallDays:requestedNotice,reason:String(input.reason??'Final settlement'),exitDate,createdBy:actor.userId});
   const clearance=['HR','Finance','IT','Administration'].map(department=>row('CLR-'+crypto.randomUUID(),{settlementId:result.id,department,status:'pending',notes:''}));
-  for(const item of clearance)await repository.saveClearance(item);
+  await repository.createSettlementWithClearance(result,clearance);
   return{...result,clearance};
  }
  async approveSettlement(id:string,actor:Actor){financeRole(actor);return repository.approveSettlement(id,actor.userId);}
