@@ -61,4 +61,11 @@ describe('Phase 3 system and self-service workflows',()=>{
   expect((await db.tableFor('users').get('USR-ADMIN'))?.passwordHash).toBe('secret-hash');
   await expect(service.restore({format:'invalid',version:1,tables:{}},admin)).rejects.toMatchObject({status:422,code:'INVALID_BACKUP'});
  });
+ it('rolls back profile approval if the employee row is missing',async()=>{
+  const request=await service.requestProfileChange({name:'Should Not Apply'},employee);
+  await db.tableFor('employees').delete('EMP-1');
+  await expect(service.reviewProfileRequest(String(request.id),{status:'approved'},hr)).rejects.toMatchObject({status:404,code:'EMPLOYEE_NOT_FOUND'});
+  expect((await db.tableFor('profile_update_requests').get(String(request.id)))?.status).toBe('pending');
+ });
+
 });
