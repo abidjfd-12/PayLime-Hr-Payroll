@@ -172,7 +172,7 @@ People, Attendance and Leave service modules now include:
 
 Phase 2 completion QA: added endpoint-level authorization tests; complete shift and holiday create/read/update/delete services with input validation, duplicate protection, optimistic concurrency and protection against deleting assigned shifts; manager attendance queries are filtered to the manager's department; check-in/out validates dates, times, GPS bounds and employee scope; absent marking honors each employee's assigned weekly-off days and refuses locked payroll months; paid and unpaid leave approvals/cancellations now correctly preserve balances; manager leave creation/cancellation is department-scoped. GitHub Actions [run #216](https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47296263500) passed `npm install`, `npm run build`, and `npm test` (12 test files, 61 tests passed) on commit `a2684bfb5d5746efceb90c982cb33f82a6d1a8cb`. Phase 3 is complete; see the Phase 3 completion QA below.
 
-## Prompt 3 — Phase 3 implementation (complete)
+## Prompt 3 — Phase 3 implementation (browser demo backend)
 - Payroll preview calculates monthly PKR pay from salary structures, attendance, approved leave, working days, holidays, overtime and active loan deductions. It supports idempotent preview creation, per-employee approvals, run approval, transactional locking, loan installment posting, salary slip generation, validated adjustments and versioned Bank/Cash payment-method updates. Super Admin unlock requires a reason and reverses the run's repayments and slips.
 - Finance services cover loans and advances, final settlement calculations, loan recovery capped to payable amounts, HR/Finance/IT/Administration clearance, and employee/HR expense submission with Accountant/Super Admin review.
 - Reports compute locked payroll, attendance, leave, headcount, tax, loans and overtime, enforce manager department scope, and support browser PDF/print plus backend-data Excel exports.
@@ -181,7 +181,15 @@ Phase 2 completion QA: added endpoint-level authorization tests; complete shift 
 - Dexie schema v5 adds the payroll item compound index used by approvals, adjustments and payment-method updates. Backup export omits password hashes and sessions; restore preserves credentials already present in the same browser and revokes sessions. It cannot create credentials on a different browser.
 - Demo boundary: storage remains browser IndexedDB behind direct in-process service calls. No real bank transfers, tax submissions, email/SMS delivery, production database or production authorization are connected.
 
-Phase 3 completion QA: GitHub Actions [run #47318338779](https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47318338779) passed `npm install`, `npm run build`, and `npm test` (19 test files, 101 tests passed) on commit `f4a5a3bcdc655bbe7ba41a9a4326a086c1bf171c`. Coverage includes payroll preview/idempotency/approval/locking/unlock and loan reversals, payment method concurrency, salary slips, finance clearance and expense authorization, employee record/profile request scope, KPI validation, reports, backup redaction/restore, and authenticated service/domain tests.
+Phase 3 automated verification: GitHub Actions [run #602](https://github.com/abidjfd-12/PayLime-Hr-Payroll/actions/runs/47611736338) passed `npm install`, `npm run build`, and `npm test` on commit `cbaa49286ed992069251b9190cff0bd49db7ad37` (21 test files, 121 tests passed). This includes the additional finance validation/audit, transactional settlement creation, employee exit, profile approval, asset assignment/return, and associated regression tests. Manual browser acceptance remains a separate outstanding check; see `docs/phase-3-audit.md`.
+
+
+## Prompt 3 — Additional hardening
+- Finance mutations now use Zod input schemas and write audit/notification entries; settlement creation writes the settlement and four clearance rows in one Dexie transaction.
+- Employee exit and employee-record creation now commit together and write an audit/notification entry.
+- Profile-request approval applies the employee fields and closes the request in one transaction; asset assignment and return update the asset and assignment ledger atomically.
+- Regression tests cover invalid finance payloads, audit/notification writes, settlement rollback, employee exit version conflicts, profile approval rollback, and asset assignment/return.
+- Demo-only limitation: browser interaction testing is not claimed as complete. Prompt 3 acceptance limitations are tracked in `docs/phase-3-audit.md`.
 
 
 ### Phase 1 follow-up verification
