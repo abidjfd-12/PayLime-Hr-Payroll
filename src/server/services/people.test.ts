@@ -14,6 +14,8 @@ describe('employee exit transaction',()=>{
   const records=await db.tableFor('employee_records').toArray();
   expect(records).toHaveLength(1);
   expect(records[0]).toMatchObject({employeeId:'EMP-1',type:'resigned',effectiveDate:'2026-12-01'});
+  expect((await db.tableFor('audit_logs').toArray()).some(x=>x.entityId==='EMP-1'&&x.action==='exit')).toBe(true);
+  expect((await db.tableFor('notifications').toArray()).some(x=>x.recipientUserId===hr.userId)).toBe(true);
  });
  it('rejects stale employee versions without writing an exit record',async()=>{
   await expect(service.exit('EMP-1',{status:'terminated',exitDate:'2026-12-01',reason:'Policy violation'},2,hr)).rejects.toMatchObject({status:409,code:'VERSION_CONFLICT'});
