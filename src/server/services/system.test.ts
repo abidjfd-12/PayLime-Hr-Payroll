@@ -70,4 +70,14 @@ describe('Phase 3 system and self-service workflows',()=>{
   expect((await db.tableFor('profile_update_requests').get(String(request.id)))?.status).toBe('pending');
  });
 
+ it('assigns and returns assets with their assignment rows atomically',async()=>{
+  const asset=await service.createAsset({assetTag:'LAP-001',name:'Laptop'},hr);
+  const assignment=await service.assignAsset(String(asset.id),'EMP-1',hr);
+  expect((await db.tableFor('assets').get(String(asset.id)))?.status).toBe('assigned');
+  expect(assignment).toMatchObject({assetId:asset.id,employeeId:'EMP-1'});
+  await service.returnAsset(String(asset.id),hr);
+  expect((await db.tableFor('assets').get(String(asset.id)))?.status).toBe('available');
+  expect((await db.tableFor('asset_assignments').get(String(assignment.id)))?.returnedAt).toBeTruthy();
+ });
+
 });
