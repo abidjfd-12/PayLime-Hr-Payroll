@@ -79,7 +79,6 @@ html{scroll-behavior:smooth}body{color:var(--text-primary)}button,a,input,select
 @keyframes paylime-spin{to{transform:rotate(360deg)}}
 @media(max-width:767px){.toast{top:14px;bottom:auto}.session-warning{margin:10px 0;border-radius:16px;align-items:flex-start;flex-wrap:wrap}.session-warning button{margin-left:0}.demo-credentials{font-size:9px}}
 
-.route-loading{height:4px;margin:-18px 0 14px;overflow:hidden;border-radius:99px;background:var(--surface2)}.route-loading .skeleton{height:4px;min-height:4px;width:100%;border-radius:99px;background:linear-gradient(90deg,transparent,var(--lime),transparent);animation:route-sheen .4s ease-in-out}@keyframes route-sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 
 @media print{body,.app{background:#fff!important;color:#111!important;padding:0!important}.topbar,.mobile-head,.bottom-nav,.session-warning,.page-head .page-actions,.slip-actions,.toast{display:none!important}main{max-width:none!important;margin:0!important}.card{break-inside:avoid;box-shadow:none!important;border:1px solid #ddd!important;background:#fff!important;color:#111!important}.page{padding:0!important}.slip-paper{width:100%!important;box-shadow:none!important}}
 
@@ -136,3 +135,77 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 [dir="rtl"] .page-actions,[dir="rtl"] .hero-actions{flex-direction:row-reverse}
 [dir="rtl"] .request>div,[dir="rtl"] .module-head>div{ text-align:right }
 [dir="rtl"] .search{direction:rtl}
+
+
+/* Navigation and layout stability pass */
+.app, main, .page {
+  min-width: 0;
+  max-width: 100%;
+}
+.app {
+  overflow-x: clip;
+}
+main .page {
+  animation: paylimePageEnter 180ms ease-out both;
+}
+@keyframes paylimePageEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.dash-v2 {
+  grid-auto-flow: row;
+  align-items: stretch;
+  min-width: 0;
+}
+.dash-v2 > * {
+  min-width: 0;
+  max-width: 100%;
+  align-self: stretch;
+}
+.dash-v2 > .card {
+  min-height: 0;
+}
+.dash-kpis {
+  min-width: 0;
+  align-content: stretch;
+}
+.chart-area, .mini-chart, .dept-bars, .pending-list, .table-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+.chart-area, .mini-chart {
+  position: relative;
+  overflow: hidden;
+}
+.chart-area > *, .mini-chart > * {
+  min-width: 0;
+}
+@media (max-width: 1023px) {
+  .dash-v2 > .attendance-chart,
+  .dash-v2 > .department-chart {
+    min-width: 0;
+  }
+}
+@media (max-width: 767px) {
+  .app {
+    overflow-x: clip;
+  }
+  .dash-v2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .dash-v2 > .payroll-hero,
+  .dash-v2 > .attendance-chart,
+  .dash-v2 > .department-chart,
+  .dash-v2 > .pending-panel {
+    grid-column: 1 / -1;
+  }
+  .dash-v2 > .joiners-card,
+  .dash-v2 > .payroll-trend,
+  .dash-v2 > .turnover-card {
+    grid-column: span 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main .page { animation: none !important; }
+}
