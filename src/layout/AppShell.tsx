@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {NavLink,Outlet,useNavigate,useLocation} from 'react-router-dom';
+import {NavLink,Outlet,useNavigate} from 'react-router-dom';
 import {Bell,Settings,ChevronDown,MoreHorizontal,Home,Users,CalendarCheck,CalendarDays,Wallet,ChartNoAxesCombined,Sun,Moon,LogOut,UserCircle,FileText,ShieldAlert} from 'lucide-react';
 import {Avatar} from '../components/ui';
 import {api,setSession} from '../api/client';
@@ -11,9 +11,8 @@ export function AppShell(){
  const role=authStore(s=>s.role),user=authStore(s=>s.user),switchRole=authStore(s=>s.switchRole),logout=authStore(s=>s.logout),touch=authStore(s=>s.touch),lastActivity=authStore(s=>s.lastActivityAt),require2FA=authStore(s=>s.require2FA),setRequire2FA=authStore(s=>s.setRequire2FA);
  const timeout=settingsStore(s=>s.settings.sessionTimeoutMinutes);const unread=notificationStore(s=>s.items.filter(n=>!n.read&&(!n.recipientUserId||n.recipientUserId===user?.id)).length);
  const [overflowOpen,setOverflowOpen]=useState(false),[userOpen,setUserOpen]=useState(false),[light,setLight]=useState(()=>typeof window!=='undefined'&&window.localStorage.getItem('paylime-theme')==='light'),[warning,setWarning]=useState(false);
- const nav=useNavigate(),location=useLocation();const [routeLoading,setRouteLoading]=useState(true);
+ const nav=useNavigate();
  useEffect(()=>{window.localStorage.setItem('paylime-theme',light?'light':'dark');},[light]);
- useEffect(()=>{setRouteLoading(true);const id=window.setTimeout(()=>setRouteLoading(false),400);return()=>window.clearTimeout(id);},[location.pathname]);
  useEffect(()=>{const activity=()=>touch();const events=['pointerdown','keydown','mousemove','touchstart'];events.forEach(event=>window.addEventListener(event,activity,{passive:true}));return()=>events.forEach(event=>window.removeEventListener(event,activity));},[touch]);
  useEffect(()=>{const id=window.setInterval(()=>{if(!lastActivity)return;const idle=(Date.now()-lastActivity)/60000;if(idle>=timeout){void api.post('/auth/logout',{}).catch(()=>undefined).finally(()=>{setSession(null);logout();nav('/login',{replace:true});});}else if(idle>=Math.max(1,timeout-1)){setWarning(true);}},15000);return()=>window.clearInterval(id);},[lastActivity,timeout,logout,nav]);
  const mobile=role==='Employee'?[['Home','/'],['Attendance','/attendance'],['Leave','/leave'],['Slips','/slips'],['Profile','/profile']]:role==='Accountant'?[['Home','/'],['Payroll','/payroll'],['Reports','/reports'],['People','/people'],['More','/more']]:role==='Manager'?[['Home','/'],['People','/people'],['Attendance','/attendance'],['Leave','/leave'],['More','/more']]:[['Home','/'],['People','/people'],['Attendance','/attendance'],['Payroll','/payroll'],['More','/more']];
@@ -28,7 +27,7 @@ export function AppShell(){
   </header>
   <div className="mobile-head"><button className="mobile-greeting" aria-label="Open profile and role menu" aria-expanded={userOpen} onClick={()=>setUserOpen(!userOpen)}><Avatar name={user?.name||'Demo user'} size={36}/><div><small>Signed in as</small><b>{user?.name||role}</b></div><ChevronDown size={14}/></button><NavLink className="icon" aria-label="Notifications" to="/notifications"><Bell/>{unread>0&&<i>{unread}</i>}</NavLink>{userOpen&&<div className="mobile-userdrop"><small>Preview role</small>{roles.map(r=><button key={r} onClick={()=>chooseRole(r)}>{r}{r===role?' ✓':''}</button>)}<button onClick={()=>setRequire2FA(!require2FA)}>{require2FA?'✓':'○'} Require demo 2FA</button><button onClick={()=>setLight(!light)}>{light?<Moon/>:<Sun/>} Switch theme</button><button onClick={signOut}><LogOut/> Sign out</button></div>}</div>
   {warning&&<div className="session-warning"><ShieldAlert size={16}/> Your demo session will expire soon due to inactivity.<button onClick={()=>{touch();setWarning(false);}}>Stay signed in</button><button aria-label="Dismiss warning" onClick={()=>setWarning(false)}>×</button></div>}
-  <main>{routeLoading&&<div className="route-loading"><div className="skeleton"/></div>}<Outlet context={{role,user}}/></main>
+  <main><Outlet context={{role,user}}/></main>
   <nav className="bottom-nav" aria-label="Mobile navigation">{mobile.filter(([n])=>n==='Home'||hasPermission(role,(n==='Slips'?'slips':n.toLowerCase()) as any,'view')).map(([n,p])=><NavLink to={p} end={p==='/'} key={p}><span>{iconFor(n)}</span><small>{n}</small></NavLink>)}</nav>
  </div>
 }
