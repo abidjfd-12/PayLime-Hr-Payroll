@@ -266,3 +266,41 @@ main .page {
     animation-duration: 1ms;
   }
 }
+
+
+/* Payroll cards: use a vertical flex stack on narrow touch screens.
+   Flex avoids the nested grid sizing/overflow issue seen in Android browsers. */
+@media screen and (max-width: 767px) {
+  .page > .secondary-stats,
+  .secondary-stats {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    grid-template-columns: none !important;
+    grid-column: auto !important;
+  }
+  .secondary-stats > .card {
+    display: block !important;
+    position: relative !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    float: none !important;
+    clear: both !important;
+    transform: none !important;
+    contain: layout paint;
+  }
+  .secondary-stats > .card * {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+}
